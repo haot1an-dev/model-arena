@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Arena</title>
+<meta name="description" content="Learn how nine machine-learning models think, using results from a study of 36,036 trained models.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool for high-school students: friendly, clear, hands-on
+   IDEA an arena where two teams of dots compete and each model paints the territory it claims
+   PICTURE the live board: dots plus the model's coloured territory, redrawn as controls move
+   COLOUR cobalt band and controls; team orange vs team teal on the board; white ground, pale cobalt panels
+   TYPE Space Grotesk for titles and big scores, Inter for text
+   LAYOUT laptop: board beside controls; phone: title, board, scores, controls */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1018);--ink:light-dark(#11131b,#e9ecf5);--muted:light-dark(#4f566b,#a2a9be);
+--band:light-dark(#1240e0,#2f54e8);--pale:light-dark(#eef2ff,#161c31);--line:light-dark(#d5dbec,#2b3250);
+--o:light-dark(#e85a0c,#ff8a3d);--t:light-dark(#0b8f8a,#2fc6bf);--ok:light-dark(#0b7a3e,#4fd38a);--bad:light-dark(#c0262d,#ff7a7f);--accent:light-dark(#1240e0,#8fa6ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,.brand{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08}
+h1{font-size:clamp(32px,4.4vw,48px);margin:0 0 8px;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);margin:0 0 10px;text-wrap:balance}
+h3{font-size:19px;margin:0 0 6px}
+p{margin:0 0 12px}
+a{color:inherit}
+.top{background:#1240e0;color:#fff;padding:10px max(4vw,16px);display:flex;gap:8px 22px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.brand{font-size:22px;font-weight:700;color:#fff;text-decoration:none}
+.top nav{display:flex;gap:4px;flex-wrap:wrap}
+.top a.tab{color:#fff;text-decoration:none;padding:8px 14px;border-radius:999px;font-weight:600;font-size:15px;min-height:40px;display:inline-flex;align-items:center}
+.top a.tab[aria-current=page]{background:#fff;color:#1240e0}
+.top a.tab:not([aria-current=page]):hover{background:rgba(255,255,255,.16)}
+.band{padding:clamp(24px,3.5vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--muted);max-width:62ch;font-size:17px}
+.view[hidden]{display:none}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.primary{background:var(--band);color:#fff;border-color:var(--band)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+select{font:600 15px Inter,sans-serif;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.note{font-size:14px;color:var(--muted);margin-top:8px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.do{background:var(--o)}.dt{background:var(--t)}
+/* home */
+.hero{background:var(--pale)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:32px;align-items:center}
+.hero h1{font-size:clamp(34px,5vw,56px)}
+.heroboard{position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.heroboard canvas{position:absolute;inset:0;width:100%;height:100%}
+.heroboard figcaption{position:absolute;left:10px;bottom:10px;background:var(--bg);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:600}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.tile{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.tile .dom{font-size:13px;font-weight:600;color:var(--accent)}
+.tile h3{margin:2px 0 6px}
+.tile p{margin:0;color:var(--muted);font-size:15px}
+.tile .rows{font:600 14px "Space Grotesk",sans-serif;margin-top:8px;color:var(--ink)}
+.tile button{margin-top:10px}
+.choicegrid{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.choicegrid button{font:600 15px Inter,sans-serif;padding:0 14px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.choicegrid button.picked{border-color:var(--band);box-shadow:inset 0 0 0 2px var(--band)}
+.lb{display:grid;gap:6px;margin-top:12px}
+.lbr{display:grid;grid-template-columns:2em 10em minmax(0,1fr) 4.6em;gap:10px;align-items:center;font-size:15px}
+.lbr .rk{font:700 18px "Space Grotesk",sans-serif;color:var(--muted)}
+.lbr .nm{font-weight:600}
+.lbr .bar{height:22px;border-radius:6px;background:color-mix(in srgb,var(--band) 25%,var(--bg))}
+.lbr.top .bar{background:var(--band)}
+.lbr .val{font:600 15px "Space Grotesk",sans-serif;text-align:right;white-space:nowrap}
+.lessonlist{display:grid;gap:10px;margin-top:14px}
+.lessonlist a{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:12px;align-items:center;text-decoration:none;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--bg)}
+.lessonlist a:hover{border-color:var(--band)}
+.lessonlist .n{font:700 28px "Space Grotesk",sans-serif;color:var(--accent)}
+.lessonlist b{font-family:"Space Grotesk",sans-serif;font-size:19px}
+.lessonlist span.d{display:block;color:var(--muted);font-size:15px}
+.lessonlist .st{font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.lessonlist .st.done{color:var(--ok)}
+/* playground */
+.pg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start;margin-top:18px}
+.titlerow{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.board{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--pale);cursor:crosshair}
+.board canvas,.mini canvas{position:absolute;inset:0;width:100%;height:100%}
+.busy{position:absolute;right:10px;top:10px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;opacity:0;transition:opacity .15s}
+.busy.on{opacity:1}
+.scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.score{background:var(--pale);border-radius:12px;padding:12px 14px}
+.score .lab{font-size:14px;color:var(--muted);font-weight:600}
+.big{font-size:clamp(34px,5vw,48px);font-weight:700;white-space:nowrap}
+.meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--band);border-radius:99px;transition:width .25s}
+.verdict{font-weight:600;margin:0 0 12px;min-height:1.5em}
+.verdict.warn{color:var(--bad)}.verdict.good{color:var(--ok)}
+.panel{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:600 14px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 12px;min-height:40px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.card{background:var(--pale);border-radius:12px;padding:12px 14px;margin-top:12px}
+.card b{font-family:"Space Grotesk",sans-serif;font-size:18px}
+.card .study{font-size:15px;color:var(--muted);margin:6px 0 0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin-top:12px}
+.row label,.row .lab2{font-weight:600;font-size:15px}
+.row output{font:600 15px "Space Grotesk",sans-serif;white-space:nowrap}
+.row .hint{grid-column:1/-1;font-size:13px;color:var(--muted)}
+input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--band);height:28px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:600 14px Inter,sans-serif;border:0;background:var(--bg);color:var(--ink);padding:0 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.check{display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:600;font-size:15px}
+.check input{width:20px;height:20px;accent-color:var(--band)}
+/* tour */
+.tourhl{position:fixed;z-index:40;border-radius:14px;box-shadow:0 0 0 4px var(--o),0 0 0 9999px rgba(8,10,20,.55);pointer-events:none;transition:all .25s}
+.tourtip{position:fixed;z-index:41;width:min(360px,calc(100vw - 32px));background:var(--bg);color:var(--ink);border-radius:14px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.tourtip h3{margin-bottom:4px}
+.tourtip .cnt{font-size:13px;color:var(--muted);font-weight:600}
+.tourtip .btns{justify-content:flex-end}
+[hidden]{display:none!important}
+/* lessons */
+.lesson{max-width:880px;margin:0 auto}
+.step{padding:28px 0;border-top:1px solid var(--line)}
+.kicker{font-weight:700;color:var(--accent);font-size:15px;margin-bottom:4px}
+.choices{display:grid;gap:8px;margin:12px 0}
+.choices button{text-align:left;font:500 16px Inter,sans-serif;padding:12px 14px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.choices button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg))}
+.choices button.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--bg))}
+.reveal{background:var(--pale);border-radius:12px;padding:14px 16px;margin-top:8px}
+.demo{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:20px;align-items:start;margin-top:14px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.duo h3{font-size:16px;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px}
+.duo h3 span{font-family:"Space Grotesk",sans-serif;white-space:nowrap}
+.mini{aspect-ratio:1;position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.fig{position:relative;min-height:300px}
+.fig.tall{min-height:360px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg .lbl{font-weight:600;font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:6px 0 4px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.drow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;min-height:34px}
+.drow .nm{font-weight:600;font-size:15px}
+.track{position:relative;height:22px}
+.track .ln{position:absolute;top:10px;height:3px;background:var(--line);border-radius:2px}
+.track b{position:absolute;top:4px;width:15px;height:15px;border-radius:50%;margin-left:-7.5px}
+.track .pr{background:var(--muted)}.track .cv{background:var(--band);width:11px;height:11px;top:6px;margin-left:-5.5px}.track .te{background:var(--o)}
+.drow .gap{font:600 14px "Space Grotesk",sans-serif;text-align:right;white-space:nowrap}
+.axis{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:10px;font-size:13px;color:var(--muted)}
+.axis div{display:flex;justify-content:space-between}
+.folds{display:grid;gap:6px;margin:14px 0}
+.fold{display:grid;grid-template-columns:5.5em repeat(5,minmax(0,1fr));gap:4px;align-items:center;font-size:14px}
+.fold span{height:30px;border-radius:6px;background:color-mix(in srgb,var(--band) 22%,var(--bg));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+.fold span.hold{background:var(--o);color:#fff}
+.fold span.nm{background:none;justify-content:flex-start;font-size:14px}
+.locked{display:flex;gap:10px;align-items:center;margin-top:6px;font-size:14px}
+.locked span{flex:0 0 auto;height:30px;padding:0 12px;border-radius:6px;border:2px dashed var(--o);display:flex;align-items:center;font-weight:600}
+.take{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.take div{background:var(--pale);border-radius:12px;padding:14px}
+.take b{display:block;font-family:"Space Grotesk",sans-serif;font-size:18px;margin-bottom:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--muted);font-weight:600}
+td.num{text-align:right;white-space:nowrap;font-family:"Space Grotesk",sans-serif;font-weight:600}
+.callouts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.callouts div{background:var(--pale);border-radius:12px;padding:14px}
+.callouts b{font-family:"Space Grotesk",sans-serif;font-size:18px;display:block;margin-bottom:4px}
+.hbars{display:grid;gap:6px;margin-top:10px}
+.hb{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.2em;gap:10px;align-items:center;font-size:15px}
+.hb .nm{font-weight:600}
+.hb .tr{height:22px;background:var(--pale);border-radius:6px;overflow:hidden}
+.hb .tr i{display:block;height:100%;background:var(--band);border-radius:6px;transition:width .4s}
+.hb.win .tr i{background:var(--o)}
+.hb .v{font:600 15px "Space Grotesk",sans-serif;text-align:right;white-space:nowrap}
+.nextl{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:20px;border-top:1px solid var(--line);margin-top:10px}
+/* challenge */
+.scen{border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px}
+.scen .q{font-size:17px;margin-bottom:8px}
+.scen .num{font:700 15px "Space Grotesk",sans-serif;color:var(--accent)}
+.final{background:var(--band);color:#fff;border-radius:16px;padding:22px;margin-top:18px}
+.final .big{font-size:56px}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+@media(max-width:900px){.pg,.demo,.hero .wrap{grid-template-columns:minmax(0,1fr)}.take,.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.top{gap:4px 10px;padding:8px 12px}.top a.tab{padding:6px 10px;font-size:14px}.take,.grid3,.callouts{grid-template-columns:minmax(0,1fr)}.drow,.axis{grid-template-columns:5.5em minmax(0,1fr) 3.8em}.lbr{grid-template-columns:1.6em 7.5em minmax(0,1fr) 3.8em}.hb{grid-template-columns:7em minmax(0,1fr) 4.4em}.lessonlist a{grid-template-columns:2.2em minmax(0,1fr)}.lessonlist .st{grid-column:2}table{font-size:13px}th,td{padding:7px 5px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home">Model Arena</a>
+  <nav aria-label="Sections">
+    <a class="tab" href="#home" data-v="home">Home</a>
+    <a class="tab" href="#playground" data-v="playground">Playground</a>
+    <a class="tab" href="#lessons" data-v="lessons">Lessons</a>
+    <a class="tab" href="#challenge" data-v="challenge">Challenge</a>
+  </nav>
+</header>
+<span id="cO" style="color:var(--o)" hidden></span><span id="cT" style="color:var(--t)" hidden></span><span id="cBg" style="color:var(--pale)" hidden></span><span id="cBg2" style="color:var(--bg)" hidden></span>
+
+<main>
+<!-- ================= HOME ================= -->
+<section class="view" id="view-home">
+ <div class="band hero"><div class="wrap">
+  <div>
+   <h1>Which machine-learning model should you trust?</h1>
+   <p class="lede">Nine models went head to head on six real-world problems, in a study that trained 36,036 models. Learn how each one thinks, see who won and why, then test them yourself.</p>
+   <div class="btns"><a class="btn primary" href="#overfitting">Start lesson 1</a><a class="btn" href="#playground">Open the playground</a></div>
+  </div>
+  <figure class="heroboard" style="margin:0"><canvas id="heroCv" aria-label="A random forest's territory on a spiral of orange and teal dots"></canvas><figcaption>A random forest learning a spiral</figcaption></figure>
+ </div></div>
+
+ <div class="band"><div class="wrap">
+  <h2>The six challenges</h2>
+  <p class="lede">Each challenge is a real dataset from the UCI Machine Learning Repository, boiled down to a yes-or-no question.</p>
+  <div class="grid3">
+   <div class="tile"><div class="dom">Astrophysics</div><h3>MAGIC telescope</h3><p>Is this flash of light in a telescope a gamma ray, or background from cosmic rays?</p><div class="rows">19,020 examples · 10 measurements</div></div>
+   <div class="tile"><div class="dom">Games</div><h3>Connect-4</h3><p>From this board position, will the first player win?</p><div class="rows">67,557 examples · 42 board cells</div></div>
+   <div class="tile"><div class="dom">Satellites</div><h3>Satimage</h3><p>Is this patch of land in a satellite photo grey soil, or something else?</p><div class="rows">6,435 examples · 36 colour readings</div></div>
+   <div class="tile"><div class="dom">Email</div><h3>Spambase</h3><p>Is this email spam?</p><div class="rows">4,601 examples · 57 word and character counts</div></div>
+   <div class="tile"><div class="dom">Chemistry</div><h3>Wine quality</h3><p>Will experts rate this white wine 7 out of 10 or higher?</p><div class="rows">4,898 examples · 11 lab measurements</div></div>
+   <div class="tile"><div class="dom">Biology</div><h3>DNA splice sites</h3><p>Is this spot in a DNA strand where a gene gets cut and spliced together?</p><div class="rows">3,188 examples · 60 DNA letters</div></div>
+  </div>
+ </div></div>
+
+ <div class="band" style="background:var(--pale)"><div class="wrap">
+  <h2>Meet the contestants</h2>
+  <div class="grid3" id="contestants"></div>
+ </div></div>
+
+ <div class="band"><div class="wrap" style="max-width:880px">
+  <h2>Guess the champion</h2>
+  <p>Across all six challenges, which model do you think ranked highest on average?</p>
+  <div class="choicegrid" id="champGuess"></div>
+  <div id="champReveal" hidden>
+   <p id="champMsg" style="font-weight:600"></p>
+   <div class="lb" id="leader"></div>
+   <p class="note">Average rank across 18 tests (6 challenges × 3 different amounts of training data), 1 = best. The bar length shows average accuracy on new data.</p>
+  </div>
+ </div></div>
+
+ <div class="band" style="padding-top:0"><div class="wrap" style="max-width:880px">
+  <h2>Five short lessons</h2>
+  <div class="lessonlist" data-list></div>
+  <div class="btns"><a class="btn primary" href="#challenge">Ready? Take the challenge</a></div>
+ </div></div>
+</section>
+
+<!-- ================= PLAYGROUND ================= -->
+<section class="view band" id="view-playground" hidden>
+ <div class="wrap">
+  <div class="titlerow"><h1>Playground</h1><button class="btn" id="tourBtn">Take the tour</button></div>
+  <p class="lede">Two teams of dots: <span class="dot do"></span>orange and <span class="dot dt"></span>teal. Pick a model and watch it paint the territory it thinks belongs to each team. Then check whether its guesses hold up on new dots it has never seen.</p>
+  <div class="pg">
+   <div>
+    <div class="scores" id="scoreBox" aria-live="polite">
+     <div class="score"><div class="lab">Practice score (dots it trained on)</div><div class="big" id="sTrain">–</div><div class="meter"><i id="mTrain"></i></div></div>
+     <div class="score"><div class="lab">Test score (new dots it never saw)</div><div class="big" id="sTest">–</div><div class="meter"><i id="mTest"></i></div></div>
+    </div>
+    <p class="verdict" id="verdict"></p>
+    <div class="board" id="board"><canvas id="cv" aria-label="Playground board: dots and the model's territory"></canvas><span class="busy" id="busy">Training…</span></div>
+    <p class="note">Click the board to add a dot. Lightly shaded areas are where the model is unsure.</p>
+   </div>
+   <div>
+    <div class="panel" id="modelPanel">
+     <h3>1. Pick a model</h3>
+     <div class="chips" id="models"></div>
+     <div class="card" id="card"></div>
+    </div>
+    <div class="panel" id="paramPanel">
+     <h3>2. Tune it</h3>
+     <div id="params"></div>
+    </div>
+    <div class="panel" id="dataPanel">
+     <h3>3. Choose the dots</h3>
+     <div class="row"><label for="preset">Pattern</label><select id="preset">
+      <option value="blobs">Two clouds</option><option value="moons">Two moons</option><option value="circles">Target</option>
+      <option value="xor">Four squares</option><option value="spiral">Spiral</option><option value="custom">Draw your own</option></select></div>
+     <div class="row"><label for="noise">Messiness</label><output id="noiseOut"></output><input type="range" id="noise" min="0" max="1" step="0.05" value="0.4"><span class="hint">How much the two teams overlap.</span></div>
+     <div class="row"><label for="ntrain">Training dots</label><output id="ntrainOut"></output><input type="range" id="ntrain" min="20" max="400" step="10" value="150"></div>
+     <div class="btns"><button class="btn" id="resample">New sample</button><button class="btn" id="flip">Flip 10% of labels</button><button class="btn" id="clear">Clear board</button></div>
+     <p class="note" id="flipNote"></p>
+     <div class="row"><span class="lab2">A click adds</span><div class="seg" id="paint"><button aria-pressed="true" data-c="0"><span class="dot do"></span>Orange</button><button aria-pressed="false" data-c="1"><span class="dot dt"></span>Teal</button><button aria-pressed="false" data-c="-1">Erase</button></div></div>
+     <label class="check" id="testRow"><input type="checkbox" id="showTest"> Show the hidden test dots</label>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ================= LESSONS HUB ================= -->
+<section class="view band" id="view-lessons" hidden>
+ <div class="lesson">
+  <h1>Lessons</h1>
+  <p class="lede">Five lessons, about 10 minutes each. Each one starts with a guess, lets you try the idea yourself, then shows what happened in the real study.</p>
+  <div class="lessonlist" data-list></div>
+  <div class="btns"><a class="btn primary" href="#challenge">Take the challenge</a></div>
+ </div>
+</section>
+
+<!-- ================= LESSON 1 ================= -->
+<section class="view band" id="view-overfitting" hidden>
+ <div class="lesson">
+  <div class="kicker">Lesson 1 of 5 · about 10 minutes</div>
+  <h1>Practice scores lie</h1>
+  <p class="lede">A model that aces its practice data can still flop on new data. This lesson shows why.</p>
+  <div class="step">
+   <h2>Guess first</h2>
+   <p>A decision tree learned to tell gamma rays from background noise in telescope data. With no limit on how many questions it could ask, it scored <b>100%</b> on its 8,000 practice examples. What did it score on examples it had never seen?</p>
+   <div class="choices" data-guess="l1"><button data-a="0">About 100%. It already knows the data perfectly.</button><button data-a="0">About 95%. Close to perfect.</button><button data-a="1">About 81%. Much worse than its practice score.</button></div>
+   <div class="reveal" hidden><p style="margin:0"><b>81%.</b> The tree didn't learn the general pattern; it memorized every practice example, including the noisy ones. Memorizing scores perfectly in practice, but it doesn't carry over to new data. This is called <b>overfitting</b>.</p></div>
+  </div>
+  <div class="step">
+   <h2>Watch it happen</h2>
+   <p>Here a decision tree learns the <i>Four squares</i> pattern from 120 messy dots. Drag the slider to let it ask more questions in a row (its <b>depth</b>). The chart tracks both scores at every depth.</p>
+   <div class="demo">
+    <div class="mini"><canvas id="mcv" aria-label="Decision tree territory on the four squares pattern"></canvas></div>
+    <div>
+     <div class="row" style="margin-top:0"><label for="depth">Tree depth</label><output id="depthOut"></output><input type="range" id="depth" min="1" max="14" step="1" value="2"></div>
+     <div class="legend"><span><i style="background:var(--muted)"></i>Practice score</span><span><i style="background:var(--o)"></i>Test score</span></div>
+     <div class="fig" id="dfig"><svg id="dsvg" role="img" aria-label="Practice and test scores against tree depth"></svg></div>
+    </div>
+   </div>
+   <p id="dtext" style="margin-top:12px"></p>
+  </div>
+  <div class="step">
+   <h2>The same thing on real data</h2>
+   <p>This is the telescope tree from the opening question. As it got deeper, its practice score climbed all the way to 100%. Its score on held-out data peaked at depth 8 and then <b>dropped</b>.</p>
+   <div class="legend"><span><i style="background:var(--muted)"></i>Practice score</span><span><i style="background:var(--o)"></i>Score on held-out data</span></div>
+   <div class="fig" id="rfig"><svg id="rsvg" role="img" aria-label="Telescope decision tree: practice versus held-out accuracy by depth"></svg></div>
+   <p class="note">MAGIC telescope data, 8,000 training examples, averaged over 3 trials. "No limit" means the tree splits until every leaf is pure.</p>
+  </div>
+  <div class="step">
+   <h2>Every model does it, some much more</h2>
+   <p>All nine models, averaged over six datasets and sorted by the gap. The grey dot is the practice score, the orange dot is the real test score.</p>
+   <div class="legend"><span><i style="background:var(--muted)"></i>Practice score</span><span><i style="background:var(--band)"></i>Cross-validation estimate</span><span><i style="background:var(--o)"></i>Test score</span></div>
+   <div id="dumb"></div>
+   <div class="axis"><span></span><div><span>75%</span><span>80%</span><span>85%</span><span>90%</span><span>95%</span><span>100%</span></div><span></span></div>
+   <p style="margin-top:14px">Random forests score 100% in practice but 90.6% on new data, and they're still among the best models. A big practice score isn't bad in itself; it just isn't evidence. Notice the small blue dot: it almost always lands right on top of the orange one. That's the fix, below.</p>
+  </div>
+  <div class="step">
+   <h2>The fix: hold data back</h2>
+   <p>Before training, lock some data away as a <b>test set</b> that the model never sees until the very end, like a final exam nobody studies from. To pick a model's settings without touching that exam, data scientists use <b>cross-validation</b>: split the practice data into five parts, train on four, check on the fifth, and rotate.</p>
+   <div class="folds" id="folds"></div>
+   <div class="locked"><span>Test set</span>locked away until the final check</div>
+   <p style="margin-top:14px">It works. In the study, the cross-validation score landed within <b>0.83 points</b> of the true test score on average. The practice score overstated it by up to <b>14.7 points</b>.</p>
+  </div>
+  <div class="step"><h2>Quick check</h2><div data-quiz="l1"></div></div>
+  <div class="step">
+   <h2>Remember</h2>
+   <div class="take">
+    <div><b>Practice isn't proof</b>A model can memorize its training data. Only data it has never seen tells you how good it is.</div>
+    <div><b>Simpler can win</b>The best tree on the telescope data stopped at depth 8. Extra questions just memorized noise.</div>
+    <div><b>Hold data back</b>Keep a test set locked away, and use cross-validation to tune settings.</div>
+   </div>
+   <div class="btns"><button class="btn" data-try="overfit">Try it: an unlimited tree on Four squares</button></div>
+  </div>
+  <div class="nextl"><a class="btn" href="#lessons">All lessons</a><a class="btn primary" href="#no-winner">Next: No model wins everywhere</a></div>
+ </div>
+</section>
+
+<!-- ================= LESSON 2 ================= -->
+<section class="view band" id="view-no-winner" hidden>
+ <div class="lesson">
+  <div class="kicker">Lesson 2 of 5 · about 10 minutes</div>
+  <h1>No model wins everywhere</h1>
+  <p class="lede">Every model makes an assumption about what the answer looks like. When the assumption fits the problem, it shines. When it doesn't, it struggles.</p>
+  <div class="step">
+   <h2>Guess first</h2>
+   <p>The study ran nine models on six challenges. How many <b>different</b> models came first on at least one challenge?</p>
+   <div class="choices" data-guess="l2"><button data-a="0">Just 1. The best model wins everything.</button><button data-a="1">3 different models.</button><button data-a="0">All 6 challenges had different winners.</button></div>
+   <div class="reveal" hidden><p style="margin:0"><b>Three.</b> Random forest won 3 challenges, boosted trees won 2, and the support vector machine won 1. Two of those wins were by 0.02 percentage points or less.</p></div>
+  </div>
+  <div class="step">
+   <h2>Run your own tournament</h2>
+   <p>Pick a pattern and all nine models train on the same 150 dots, then get scored on 1,000 new ones. Switch patterns and watch the ranking reshuffle.</p>
+   <div class="row" style="max-width:420px;margin-top:0"><label for="tPreset">Pattern</label><select id="tPreset"><option value="blobs">Two clouds</option><option value="moons">Two moons</option><option value="circles" selected>Target</option><option value="xor">Four squares</option><option value="spiral">Spiral</option></select></div>
+   <div class="hbars" id="tBars" aria-live="polite"></div>
+   <p id="tText" style="margin-top:12px"></p>
+  </div>
+  <div class="step">
+   <h2>What happened on the real challenges</h2>
+   <p>Average test accuracy on each challenge (across the three amounts of training data).</p>
+   <div class="scroll"><table><thead><tr><th>Challenge</th><th>Winner</th><th>Runner-up</th><th>Last place</th><th class="num">Spread</th></tr></thead><tbody id="realWin"></tbody></table></div>
+   <div class="callouts">
+    <div><b>k-NN: from 3rd to last</b>On wine quality, "go with your neighbours" placed 3rd of 9 (85.6%). On DNA it came last (76.3%): with 60 DNA letters, most of them irrelevant, the nearest neighbours aren't really similar.</div>
+    <div><b>A straight line is sometimes enough</b>Logistic regression finished just 1.1 points behind the winner on satellite images, where the soils separate cleanly. On the telescope data it was 7.8 points behind.</div>
+   </div>
+  </div>
+  <div class="step">
+   <h2>Each model's built-in assumption</h2>
+   <div class="scroll"><table><thead><tr><th>Model</th><th>Assumes the border between teams is…</th></tr></thead><tbody>
+    <tr><td>Logistic regression</td><td>a single straight line</td></tr>
+    <tr><td>Naive Bayes</td><td>shaped by each team being one oval-ish cloud</td></tr>
+    <tr><td>Decision tree</td><td>made of boxes (straight cuts, one direction at a time)</td></tr>
+    <tr><td>k-nearest neighbours</td><td>anything, as long as nearby points share a team</td></tr>
+    <tr><td>Support vector machine</td><td>a smooth curve with as much room on both sides as possible</td></tr>
+    <tr><td>Neural network</td><td>any smooth shape, if it has enough data to learn it</td></tr>
+    <tr><td>Random forest, bagged and boosted trees</td><td>a blend of many box-shaped trees, which can approximate almost anything</td></tr>
+   </tbody></table></div>
+   <p style="margin-top:12px">This is why ensembles of trees topped the study: they make the fewest assumptions while still resisting noise. Mathematicians call the general idea the "no free lunch" theorem: no single method is best for every possible problem.</p>
+  </div>
+  <div class="step"><h2>Quick check</h2><div data-quiz="l2"></div></div>
+  <div class="step">
+   <h2>Remember</h2>
+   <div class="take">
+    <div><b>Assumptions matter</b>A model works best when its built-in assumption matches the real pattern.</div>
+    <div><b>Always compare</b>Try several models on your own data. A different problem can reshuffle the ranking.</div>
+    <div><b>Good defaults exist</b>Tree ensembles were in the top 3 on most challenges, so they're a strong place to start.</div>
+   </div>
+   <div class="btns"><button class="btn" data-try="target">Try it: logistic regression on Target</button></div>
+  </div>
+  <div class="nextl"><a class="btn" href="#overfitting">Previous</a><a class="btn primary" href="#more-data">Next: More data helps, until it doesn't</a></div>
+ </div>
+</section>
+
+<!-- ================= LESSON 3 ================= -->
+<section class="view band" id="view-more-data" hidden>
+ <div class="lesson">
+  <div class="kicker">Lesson 3 of 5 · about 10 minutes</div>
+  <h1>More data helps, until it doesn't</h1>
+  <p class="lede">Some models keep getting smarter as you feed them examples. Others hit a ceiling early, and no amount of data will lift them.</p>
+  <div class="step">
+   <h2>Guess first</h2>
+   <p>Nine models learned Connect-4 from only <b>100</b> board positions. Where did the neural network, the same family of model behind today's AI chatbots, finish?</p>
+   <div class="choices" data-guess="l3"><button data-a="0">1st. Neural networks are the most powerful.</button><button data-a="0">Somewhere in the middle.</button><button data-a="1">Dead last.</button></div>
+   <div class="reveal" hidden><p style="margin:0"><b>Dead last, at 52.2%</b>: barely better than a coin flip. But with 62,557 positions it climbed to 88.9% and finished 2nd. Flexible models need lots of data to show what they can do.</p></div>
+  </div>
+  <div class="step">
+   <h2>Grow the training set</h2>
+   <p>Three models learn <i>Two moons</i>. Drag the slider to give them more training dots and compare the stiff straight line with the flexible forest.</p>
+   <div class="row" style="max-width:520px;margin-top:0"><label for="nIdx">Training dots</label><output id="nOut"></output><input type="range" id="nIdx" min="0" max="5" step="1" value="1"></div>
+   <div class="duo">
+    <div><h3>Logistic regression <span id="lrAcc"></span></h3><div class="mini"><canvas id="lrCv" aria-label="Logistic regression territory"></canvas></div></div>
+    <div><h3>Random forest <span id="rfAcc"></span></h3><div class="mini"><canvas id="rfCv" aria-label="Random forest territory"></canvas></div></div>
+   </div>
+   <div class="legend" style="margin-top:14px"><span><i style="background:var(--muted)"></i>Logistic regression</span><span><i style="background:var(--t)"></i>Random forest</span><span><i style="background:var(--o)"></i>k-nearest neighbours</span></div>
+   <div class="fig" id="gfig"><svg id="gsvg" role="img" aria-label="Test score against number of training dots for three models"></svg></div>
+   <p class="note">Test scores on 1,000 new dots, averaged over 3 random samples. Each step doubles the data.</p>
+  </div>
+  <div class="step">
+   <h2>The real learning curves</h2>
+   <p>Connect-4 positions, from 100 up to 62,557 training examples, with every model's settings held fixed. Four models are highlighted.</p>
+   <div class="legend"><span><i style="background:var(--band)"></i>Boosted trees</span><span><i style="background:var(--o)"></i>Neural network</span><span><i style="background:var(--t)"></i>Random forest</span><span><i style="background:var(--muted)"></i>Logistic regression</span><span><i style="background:var(--line)"></i>Other five</span></div>
+   <div class="fig tall" id="cfig"><svg id="csvg" role="img" aria-label="Connect-4 learning curves for nine models"></svg></div>
+   <p>Logistic regression stops improving after about 2,500 examples: a straight line is a straight line, however much data you give it. The neural network starts last and climbs the most. Boosted trees lead from 250 examples onward and reach <b>91.4%</b> with all the data.</p>
+  </div>
+  <div class="step">
+   <h2>Stiff vs. flexible</h2>
+   <p>Data scientists call this <b>bias</b> and <b>variance</b>. A stiff model (high bias) like logistic regression learns fast but has a low ceiling. A flexible model (high variance) like a neural network or a forest needs more examples, because with only a few it gets fooled by noise, but its ceiling is much higher. In the study, the seven flexible models cut their errors by 18–26% when training data quadrupled; logistic regression and naive Bayes improved by only 3–4%.</p>
+  </div>
+  <div class="step"><h2>Quick check</h2><div data-quiz="l3"></div></div>
+  <div class="step">
+   <h2>Remember</h2>
+   <div class="take">
+    <div><b>Small data: keep it simple</b>With few examples, stiff models and random forests do best. Flexible models overfit.</div>
+    <div><b>Big data: go flexible</b>With lots of examples, boosted trees and neural networks pull ahead.</div>
+    <div><b>Know the ceiling</b>If a simple model stops improving, more data won't help. A more flexible model will.</div>
+   </div>
+   <div class="btns"><button class="btn" data-try="spiral">Try it: a neural network on Spiral</button></div>
+  </div>
+  <div class="nextl"><a class="btn" href="#no-winner">Previous</a><a class="btn primary" href="#noisy-labels">Next: Garbage in, garbage out</a></div>
+ </div>
+</section>
+
+<!-- ================= LESSON 4 ================= -->
+<section class="view band" id="view-noisy-labels" hidden>
+ <div class="lesson">
+  <div class="kicker">Lesson 4 of 5 · about 10 minutes</div>
+  <h1>Garbage in, garbage out</h1>
+  <p class="lede">Real labels are messy. Spam filters learn from people who click the wrong button; wine scores come from tired tasters. What happens to each model when some of its training answers are wrong?</p>
+  <div class="step">
+   <h2>Guess first</h2>
+   <p>The study flipped 30% of the training labels on all six challenges (the test labels stayed correct). Which model lost the most accuracy?</p>
+   <div class="choices" data-guess="l4"><button data-a="0">Logistic regression</button><button data-a="1">Boosted trees, the overall champion</button><button data-a="0">Naive Bayes</button></div>
+   <div class="reveal" hidden><p style="margin:0"><b>Boosted trees</b>, which lost 13.2 points and fell from 1st to 6th by average accuracy. Boosting builds each new tree to fix the examples the earlier trees got wrong. A flipped label looks exactly like a mistake to fix, so boosting spends its effort memorizing the wrong answers.</p></div>
+  </div>
+  <div class="step">
+   <h2>Flip some labels</h2>
+   <p>Both models learn <i>Two moons</i> from 200 dots. Drag the slider to flip more of the training labels. Flipped dots are circled. Watch where boosting builds little islands to capture them.</p>
+   <div class="row" style="max-width:520px;margin-top:0"><label for="flipR">Labels flipped</label><output id="flipOut"></output><input type="range" id="flipR" min="0" max="40" step="5" value="20"></div>
+   <div class="duo">
+    <div><h3>Boosted trees <span id="bAcc"></span></h3><div class="mini"><canvas id="bCv" aria-label="Boosted trees territory with noisy labels"></canvas></div></div>
+    <div><h3>Random forest <span id="fAcc"></span></h3><div class="mini"><canvas id="fCv" aria-label="Random forest territory with noisy labels"></canvas></div></div>
+   </div>
+   <p class="note">Scores are on 1,000 new dots with correct labels. Boosted trees: 150 rounds of depth-4 trees. Random forest: 50 trees.</p>
+  </div>
+  <div class="step">
+   <h2>What happened in the study</h2>
+   <p>Average test accuracy over six challenges with clean training labels (grey) and with 30% flipped (orange), sorted by how much each model lost.</p>
+   <div class="legend"><span><i style="background:var(--muted)"></i>Clean labels</span><span><i style="background:var(--o)"></i>30% flipped</span></div>
+   <div id="noiseDumb"></div>
+   <div class="axis"><span></span><div><span>70%</span><span>75%</span><span>80%</span><span>85%</span><span>90%</span><span>95%</span></div><span></span></div>
+   <p style="margin-top:14px">The simplest models, naive Bayes and logistic regression, lost the least: they were never flexible enough to memorize the wrong answers. Random forests held up well too, because averaging many trees cancels out a lot of the noise. With 10–20% of labels flipped, the random forest was the most accurate model of all.</p>
+  </div>
+  <div class="step"><h2>Quick check</h2><div data-quiz="l4"></div></div>
+  <div class="step">
+   <h2>Remember</h2>
+   <div class="take">
+    <div><b>Labels are data too</b>Wrong answers in your training data can hurt more than having less data.</div>
+    <div><b>Chasers suffer most</b>Models that chase their mistakes, like boosting and 1-nearest-neighbour, memorize the noise.</div>
+    <div><b>Averaging protects</b>Random forests and simple models are safer bets when labels are messy.</div>
+   </div>
+   <div class="btns"><button class="btn" data-try="noise">Try it: boosted trees with flipped labels</button></div>
+  </div>
+  <div class="nextl"><a class="btn" href="#more-data">Previous</a><a class="btn primary" href="#speed">Next: Fast vs. accurate</a></div>
+ </div>
+</section>
+
+<!-- ================= LESSON 5 ================= -->
+<section class="view band" id="view-speed" hidden>
+ <div class="lesson">
+  <div class="kicker">Lesson 5 of 5 · about 10 minutes</div>
+  <h1>Fast vs. accurate</h1>
+  <p class="lede">Accuracy isn't the only thing that matters. A model that takes an hour to train, or seconds to answer one question, may be useless in a real app.</p>
+  <div class="step">
+   <h2>Guess first</h2>
+   <p>Boosted trees took <b>6 seconds</b> to train on all 62,557 Connect-4 positions. How long did the support vector machine take on the same data?</p>
+   <div class="choices" data-guess="l5"><button data-a="0">About the same, around 6 seconds</button><button data-a="0">About 5 times longer, around 30 seconds</button><button data-a="1">Over 50 times longer, more than 5 minutes</button></div>
+   <div class="reveal" hidden><p style="margin:0"><b>333 seconds</b>, over 5½ minutes, and it was <i>less</i> accurate (87.3% vs. 91.4%). An SVM compares training examples in pairs, so its training time grows much faster than the data. From 20,000 to 62,557 examples, the data tripled but the SVM's training time grew about 15-fold.</p></div>
+  </div>
+  <div class="step">
+   <h2>Race them in your browser</h2>
+   <p>Each model trains on the chosen number of dots, then labels 1,000 new ones. Times depend on your device, but the ranking rarely changes.</p>
+   <div class="row" style="max-width:520px;margin-top:0"><span class="lab2">Training dots</span><div class="seg" id="raceN"><button aria-pressed="false" data-n="100">100</button><button aria-pressed="true" data-n="200">200</button><button aria-pressed="false" data-n="400">400</button></div></div>
+   <div class="btns"><button class="btn primary" id="raceGo">Start the race</button></div>
+   <div class="hbars" id="raceBars" aria-live="polite"></div>
+   <p id="raceText" style="margin-top:12px"></p>
+  </div>
+  <div class="step">
+   <h2>What happened in the study</h2>
+   <p>Training time on all 62,557 Connect-4 positions, one training run each, on a 2-core computer.</p>
+   <div class="hbars" id="fitBars"></div>
+   <p style="margin-top:14px">k-nearest neighbours "trains" instantly, because it just memorizes the data. The cost comes later: to label each new example it measures the distance to every stored one. In the study it was slower at making predictions than every model except the SVM and the random forest.</p>
+  </div>
+  <div class="step">
+   <h2>Accuracy against cost</h2>
+   <p>Each dot is one model: how long a full tuning run took on average, against its average rank. Up and to the left is best.</p>
+   <div class="fig tall" id="sfig"><svg id="ssvg" role="img" aria-label="Average rank against average tuning time for nine models"></svg></div>
+   <p>Boosted trees sit alone in the sweet spot: the best average rank at under a third of the random forest's tuning time. Logistic regression and naive Bayes are nearly free but less accurate.</p>
+  </div>
+  <div class="step"><h2>Quick check</h2><div data-quiz="l5"></div></div>
+  <div class="step">
+   <h2>Remember</h2>
+   <div class="take">
+    <div><b>Speed is a feature</b>A model has to be fast enough to train and to answer questions in the real world.</div>
+    <div><b>Some models scale badly</b>SVMs slow down sharply as data grows. Boosted trees scale well.</div>
+    <div><b>Training ≠ predicting</b>k-NN trains instantly but answers slowly. Check both.</div>
+   </div>
+  </div>
+  <div class="nextl"><a class="btn" href="#noisy-labels">Previous</a><a class="btn primary" href="#challenge">Take the challenge</a></div>
+ </div>
+</section>
+
+<!-- ================= CHALLENGE ================= -->
+<section class="view band" id="view-challenge" hidden>
+ <div class="lesson">
+  <h1>Be the data scientist</h1>
+  <p class="lede">Six real situations. Pick the model you'd try first, and get feedback backed by the study's results.</p>
+  <div id="scenarios"></div>
+  <div class="final" id="final" hidden><div class="big" id="finalScore"></div><p id="finalMsg" style="margin:0;font-size:17px"></p><div class="btns"><button class="btn" id="retry">Try again</button><a class="btn" href="#playground">Back to the playground</a></div></div>
+ </div>
+</section>
+</main>
+
+<div class="tourhl" id="tourHl" hidden></div>
+<div class="tourtip" id="tourTip" role="dialog" aria-modal="false" aria-labelledby="tourTitle" hidden><div class="cnt" id="tourCnt"></div><h3 id="tourTitle"></h3><p id="tourBody" style="margin:0"></p><div class="btns"><button class="btn" id="tourSkip">Skip tour</button><button class="btn" id="tourBack">Back</button><button class="btn primary" id="tourNext">Next</button></div></div>
+
+<footer class="band"><div class="wrap">Model Arena teaches machine learning with results from a replication of Caruana &amp; Niculescu-Mizil (2006), <i>An empirical comparison of supervised learning algorithms</i>: 9 models, 6 real datasets from the UCI Machine Learning Repository, 36,036 trained models. Every model on this site is coded from scratch and runs in your browser.</div></footer>
+
+<script>/* Model Arena engine: data generators and nine classifiers, written from scratch for 2-D points.
+   Every model exposes fit(X, y) and prob(x, y) -> P(class 1). */
+const Engine = (() => {
+  const rng = seed => { let s = seed >>> 0 || 1; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const gauss = r => { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const clamp = v => Math.min(0.99, Math.max(0.01, v));
+  const sig = z => 1 / (1 + Math.exp(-z));
+
+  /* ---------- datasets: each returns n points {x, y, c} in the unit square ---------- */
+  const GEN = {
+    blobs(n, noise, r) {
+      return Array.from({ length: n }, (_, i) => {
+        const c = i % 2, sd = 0.07 + 0.12 * noise;
+        return { x: clamp((c ? 0.64 : 0.36) + sd * gauss(r)), y: clamp((c ? 0.62 : 0.38) + sd * gauss(r)), c };
+      });
+    },
+    moons(n, noise, r) {
+      return Array.from({ length: n }, (_, i) => {
+        const c = i % 2, t = Math.PI * r();
+        let x = c ? 1 - Math.cos(t) : Math.cos(t), y = c ? 0.5 - Math.sin(t) : Math.sin(t);
+        x += 0.35 * noise * gauss(r); y += 0.35 * noise * gauss(r);
+        return { x: clamp((x + 1.25) / 3.5), y: clamp((y + 0.75) / 2), c };
+      });
+    },
+    circles(n, noise, r) {
+      return Array.from({ length: n }, (_, i) => {
+        const c = i % 2, a = 2 * Math.PI * r(), rad = (c ? 0.13 : 0.34) + 0.09 * noise * gauss(r);
+        return { x: clamp(0.5 + rad * Math.cos(a)), y: clamp(0.5 + rad * Math.sin(a)), c };
+      });
+    },
+    xor(n, noise, r) {
+      return Array.from({ length: n }, () => {
+        const x = 0.05 + 0.9 * r(), y = 0.05 + 0.9 * r();
+        let c = (x > 0.5) !== (y > 0.5) ? 1 : 0;
+        if (r() < 0.25 * noise) c = 1 - c;
+        return { x, y, c };
+      });
+    },
+    spiral(n, noise, r) {
+      return Array.from({ length: n }, (_, i) => {
+        const c = i % 2, t = 0.25 + 2.6 * Math.PI * Math.sqrt(r()), rad = 0.43 * t / (2.85 * Math.PI);
+        const a = t + (c ? Math.PI : 0);
+        return { x: clamp(0.5 + rad * Math.cos(a) + 0.04 * noise * gauss(r)), y: clamp(0.5 + rad * Math.sin(a) + 0.04 * noise * gauss(r)), c };
+      });
+    },
+  };
+  const makeData = (kind, n, noise, seed) => GEN[kind](n, noise, rng(seed));
+
+  /* ---------- decision trees (classification or Newton-boosting regression) ---------- */
+  function buildTree(X, idx, depth, o) {
+    const n = idx.length;
+    let G = 0, H = 0, ones = 0;
+    for (const i of idx) { if (o.mode === 'reg') { G += o.g[i]; H += o.h[i]; } else ones += o.y[i]; }
+    const leaf = () => o.mode === 'reg' ? { v: -G / (H + o.lambda) } : { v: n ? ones / n : 0.5 };
+    if (depth >= o.maxDepth || n < 2 * o.minLeaf || (o.mode !== 'reg' && (ones === 0 || ones === n))) return leaf();
+    const feats = o.mtry === 1 ? [o.rand() < 0.5 ? 0 : 1] : [0, 1];
+    const parent = o.mode === 'reg' ? G * G / (H + o.lambda) : n * (1 - (ones / n) ** 2 - (1 - ones / n) ** 2);
+    let best = null;
+    for (const f of feats) {
+      const s = idx.slice().sort((a, b) => X[a][f] - X[b][f]);
+      let gl = 0, hl = 0, ol = 0;
+      for (let k = 0; k < n - 1; k++) {
+        const i = s[k];
+        if (o.mode === 'reg') { gl += o.g[i]; hl += o.h[i]; } else ol += o.y[i];
+        const nl = k + 1, nr = n - nl;
+        if (nl < o.minLeaf || nr < o.minLeaf || X[s[k]][f] === X[s[k + 1]][f]) continue;
+        let score;
+        if (o.mode === 'reg') {
+          const gr = G - gl, hr = H - hl;
+          score = gl * gl / (hl + o.lambda) + gr * gr / (hr + o.lambda) - parent;
+        } else {
+          const pl = ol / nl, pr = (ones - ol) / nr;
+          score = parent - (nl * (1 - pl * pl - (1 - pl) ** 2) + nr * (1 - pr * pr - (1 - pr) ** 2));
+        }
+        if (score > 1e-9 && (!best || score > best.score)) best = { score, f, t: (X[s[k]][f] + X[s[k + 1]][f]) / 2, k, s };
+      }
+    }
+    if (!best) return leaf();
+    const L = best.s.slice(0, best.k + 1), R = best.s.slice(best.k + 1);
+    return { f: best.f, t: best.t, l: buildTree(X, L, depth + 1, o), r: buildTree(X, R, depth + 1, o) };
+  }
+  const treeVal = (node, p) => { while (node.l) node = p[node.f] <= node.t ? node.l : node.r; return node.v; };
+  const bootstrap = (n, r) => Array.from({ length: n }, () => Math.floor(r() * n));
+
+  /* ---------- the nine models ---------- */
+  const MODELS = {
+    DT: p => ({
+      fit(X, y) { this.t = buildTree(X, X.map((_, i) => i), 0, { y, maxDepth: p.depth, minLeaf: 1 }); },
+      prob(a, b) { return treeVal(this.t, [a, b]); },
+    }),
+    RF: p => ({
+      fit(X, y) {
+        const r = rng(7); this.ts = [];
+        for (let t = 0; t < p.trees; t++) this.ts.push(buildTree(X, bootstrap(X.length, r), 0, { y, maxDepth: p.depth, minLeaf: 1, mtry: 1, rand: r }));
+      },
+      prob(a, b) { let s = 0; for (const t of this.ts) s += treeVal(t, [a, b]); return s / this.ts.length; },
+    }),
+    'BAG-DT': p => ({
+      fit(X, y) {
+        const r = rng(11); this.ts = [];
+        for (let t = 0; t < p.trees; t++) this.ts.push(buildTree(X, bootstrap(X.length, r), 0, { y, maxDepth: 30, minLeaf: 1 }));
+      },
+      prob(a, b) { let s = 0; for (const t of this.ts) s += treeVal(t, [a, b]); return s / this.ts.length; },
+    }),
+    'BST-DT': p => ({
+      fit(X, y) {
+        const n = X.length, m = y.reduce((s, v) => s + v, 0) / n;
+        this.f0 = Math.log((m + 1e-3) / (1 - m + 1e-3)); this.ts = [];
+        const F = new Array(n).fill(this.f0), idx = X.map((_, i) => i);
+        for (let t = 0; t < p.rounds; t++) {
+          const pr = F.map(sig), g = pr.map((q, i) => q - y[i]), h = pr.map(q => Math.max(q * (1 - q), 1e-6));
+          const tree = buildTree(X, idx, 0, { mode: 'reg', g, h, lambda: 1, maxDepth: p.depth, minLeaf: 1 });
+          this.ts.push(tree);
+          for (let i = 0; i < n; i++) F[i] += p.lr * treeVal(tree, X[i]);
+        }
+      },
+      prob(a, b) { let z = this.f0; for (const t of this.ts) z += p.lr * treeVal(t, [a, b]); return sig(z); },
+    }),
+    SVM: p => ({
+      fit(X, y) {
+        const n = X.length, Y = y.map(v => v ? 1 : -1), C = p.C, g = p.gamma;
+        const K = X.map(a => X.map(b => Math.exp(-g * ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2))));
+        const al = new Array(n).fill(0), r = rng(3); let b = 0, passes = 0, iter = 0;
+        const f = i => { let s = b; for (let j = 0; j < n; j++) if (al[j]) s += al[j] * Y[j] * K[i][j]; return s; };
+        while (passes < 5 && iter < 60) {
+          let changed = 0; iter++;
+          for (let i = 0; i < n; i++) {
+            const Ei = f(i) - Y[i];
+            if ((Y[i] * Ei < -1e-3 && al[i] < C) || (Y[i] * Ei > 1e-3 && al[i] > 0)) {
+              let j = Math.floor(r() * (n - 1)); if (j >= i) j++;
+              const Ej = f(j) - Y[j], ai = al[i], aj = al[j];
+              const L = Y[i] !== Y[j] ? Math.max(0, aj - ai) : Math.max(0, ai + aj - C);
+              const Hh = Y[i] !== Y[j] ? Math.min(C, C + aj - ai) : Math.min(C, ai + aj);
+              const eta = 2 * K[i][j] - K[i][i] - K[j][j];
+              if (L === Hh || eta >= 0) continue;
+              let nj = Math.min(Hh, Math.max(L, aj - Y[j] * (Ei - Ej) / eta));
+              if (Math.abs(nj - aj) < 1e-5) continue;
+              const ni = ai + Y[i] * Y[j] * (aj - nj);
+              const b1 = b - Ei - Y[i] * (ni - ai) * K[i][i] - Y[j] * (nj - aj) * K[i][j];
+              const b2 = b - Ej - Y[i] * (ni - ai) * K[i][j] - Y[j] * (nj - aj) * K[j][j];
+              al[i] = ni; al[j] = nj;
+              b = ni > 0 && ni < C ? b1 : nj > 0 && nj < C ? b2 : (b1 + b2) / 2;
+              changed++;
+            }
+          }
+          passes = changed ? 0 : passes + 1;
+        }
+        this.sv = X.map((x, i) => [x, al[i] * Y[i]]).filter(s => s[1] !== 0); this.b = b; this.g = g;
+        this.nsv = this.sv.length;
+      },
+      prob(a, c) { let s = this.b; for (const [x, w] of this.sv) s += w * Math.exp(-this.g * ((x[0] - a) ** 2 + (x[1] - c) ** 2)); return sig(2 * s); },
+    }),
+    ANN: p => ({
+      fit(X, y) {
+        const r = rng(5), sizes = [2, ...Array(p.layers).fill(p.width), 1];
+        this.W = []; this.B = [];
+        for (let l = 0; l < sizes.length - 1; l++) {
+          const s = Math.sqrt(1 / sizes[l]);
+          this.W.push(Array.from({ length: sizes[l + 1] }, () => Array.from({ length: sizes[l] }, () => s * gauss(r))));
+          this.B.push(new Array(sizes[l + 1]).fill(0));
+        }
+        const P = [...this.W.map(w => w.map(row => row.map(() => 0))), ...this.B.map(b => b.map(() => 0))];
+        const M1 = P.map(q => JSON.parse(JSON.stringify(q))), M2 = P.map(q => JSON.parse(JSON.stringify(q)));
+        const lr = 0.03, b1 = 0.9, b2 = 0.999, n = X.length, L = this.W.length;
+        for (let ep = 1; ep <= p.epochs; ep++) {
+          const gW = this.W.map(w => w.map(row => row.map(() => 0))), gB = this.B.map(b => b.map(() => 0));
+          for (let i = 0; i < n; i++) {
+            const acts = [[(X[i][0] - 0.5) * 4, (X[i][1] - 0.5) * 4]];
+            for (let l = 0; l < L; l++) {
+              const z = this.W[l].map((row, k) => row.reduce((s, w, j) => s + w * acts[l][j], this.B[l][k]));
+              acts.push(l === L - 1 ? z.map(sig) : z.map(Math.tanh));
+            }
+            let d = [acts[L][0] - y[i]];
+            for (let l = L - 1; l >= 0; l--) {
+              for (let k = 0; k < d.length; k++) { gB[l][k] += d[k] / n; for (let j = 0; j < acts[l].length; j++) gW[l][k][j] += d[k] * acts[l][j] / n; }
+              if (l) d = acts[l].map((a, j) => (1 - a * a) * d.reduce((s, dk, k) => s + dk * this.W[l][k][j], 0));
+            }
+          }
+          const grads = [...gW, ...gB], params = [...this.W, ...this.B];
+          params.forEach((q, pi) => {
+            const upd = (arr, g, m1, m2) => arr.forEach((v, k) => {
+              if (Array.isArray(v)) return upd(v, g[k], m1[k], m2[k]);
+              const gg = g[k] + (pi < L ? 1e-4 * v : 0);
+              m1[k] = b1 * m1[k] + (1 - b1) * gg; m2[k] = b2 * m2[k] + (1 - b2) * gg * gg;
+              arr[k] = v - lr * (m1[k] / (1 - b1 ** ep)) / (Math.sqrt(m2[k] / (1 - b2 ** ep)) + 1e-8);
+            });
+            upd(q, grads[pi], M1[pi], M2[pi]);
+          });
+        }
+      },
+      prob(a, b) {
+        let act = [(a - 0.5) * 4, (b - 0.5) * 4]; const L = this.W.length;
+        for (let l = 0; l < L; l++) { const z = this.W[l].map((row, k) => row.reduce((s, w, j) => s + w * act[j], this.B[l][k])); act = l === L - 1 ? z.map(sig) : z.map(Math.tanh); }
+        return act[0];
+      },
+    }),
+    KNN: p => ({
+      fit(X, y) { this.X = X; this.y = y; },
+      prob(a, b) {
+        const k = Math.min(p.k, this.X.length), d = this.X.map((x, i) => [(x[0] - a) ** 2 + (x[1] - b) ** 2, this.y[i]]);
+        d.sort((u, v) => u[0] - v[0]); let s = 0; for (let i = 0; i < k; i++) s += d[i][1]; return s / k;
+      },
+    }),
+    LR: p => ({
+      fit(X, y) {
+        let w = [0, 0, 0]; const n = X.length;
+        for (let it = 0; it < 25; it++) {
+          const Hm = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], g = [0, 0, 0];
+          for (let i = 0; i < n; i++) {
+            const f = [1, (X[i][0] - 0.5) * 4, (X[i][1] - 0.5) * 4], q = sig(w[0] * f[0] + w[1] * f[1] + w[2] * f[2]);
+            for (let a = 0; a < 3; a++) { g[a] += (q - y[i]) * f[a]; for (let c = 0; c < 3; c++) Hm[a][c] += q * (1 - q) * f[a] * f[c]; }
+          }
+          for (let a = 1; a < 3; a++) { g[a] += w[a] / p.C; Hm[a][a] += 1 / p.C; }
+          Hm[0][0] += 1e-6;
+          const step = solve3(Hm, g); w = w.map((v, a) => v - step[a]);
+        }
+        this.w = w;
+      },
+      prob(a, b) { return sig(this.w[0] + this.w[1] * (a - 0.5) * 4 + this.w[2] * (b - 0.5) * 4); },
+    }),
+    NB: () => ({
+      fit(X, y) {
+        this.s = [0, 1].map(c => {
+          const pts = X.filter((_, i) => y[i] === c), n = pts.length || 1;
+          const mu = [0, 1].map(f => pts.reduce((s, q) => s + q[f], 0) / n);
+          const v = [0, 1].map(f => Math.max(pts.reduce((s, q) => s + (q[f] - mu[f]) ** 2, 0) / n, 4e-4));
+          return { prior: n / X.length, mu, v };
+        });
+      },
+      prob(a, b) {
+        const ll = this.s.map(c => Math.log(c.prior) + [a, b].reduce((s, x, f) => s - 0.5 * Math.log(2 * Math.PI * c.v[f]) - (x - c.mu[f]) ** 2 / (2 * c.v[f]), 0));
+        return sig(ll[1] - ll[0]);
+      },
+    }),
+  };
+  function solve3(A, b) {
+    const M = A.map((r, i) => [...r, b[i]]);
+    for (let c = 0; c < 3; c++) {
+      let p = c; for (let r = c + 1; r < 3; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      [M[c], M[p]] = [M[p], M[c]];
+      for (let r = 0; r < 3; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k < 4; k++) M[r][k] -= f * M[c][k]; }
+    }
+    return M.map((r, i) => r[3] / r[i]);
+  }
+  const accuracy = (m, pts) => pts.length ? pts.reduce((s, q) => s + ((m.prob(q.x, q.y) >= 0.5 ? 1 : 0) === q.c ? 1 : 0), 0) / pts.length : NaN;
+  function train(name, params, pts) {
+    const m = MODELS[name](params);
+    m.fit(pts.map(q => [q.x, q.y]), pts.map(q => q.c));
+    return m;
+  }
+  return { rng, makeData, train, accuracy, GEN };
+})();
+if (typeof module !== 'undefined') module.exports = Engine;
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const pct = v => isNaN(v) ? '–' : (v * 100).toFixed(1) + '%';
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
+/* ================= model descriptions (study numbers are averages over 18 tests) ================= */
+const MODELS = {
+  'BST-DT': { name: 'Boosted trees', how: 'A study group. Each new small tree focuses on the dots the earlier trees got wrong, and their answers are added up.', study: '#1 of 9 in the study (91.0% average test score). Best with lots of clean data, but the most hurt by wrong labels.',
+    params: [{ k: 'rounds', l: 'Rounds (number of trees)', min: 1, max: 300, step: 1, v: 80, hint: 'Each round adds a tree that fixes earlier mistakes.' }, { k: 'depth', l: 'Depth of each tree', min: 1, max: 6, step: 1, v: 2 }], fixed: { lr: 0.3 } },
+  RF: { name: 'Random forest', how: 'Asks a crowd of trees and takes a vote. Each tree trains on a random resample of the dots and may only ask about one random direction at each step.', study: '#2 of 9 in the study (90.6%). Statistically tied with boosted trees, and the best choice when data is scarce.',
+    params: [{ k: 'trees', l: 'Number of trees', min: 1, max: 100, step: 1, v: 50 }, { k: 'depth', l: 'Max depth of each tree', min: 1, max: 13, step: 1, v: 13, inf: 13 }] },
+  'BAG-DT': { name: 'Bagged trees', how: 'Like a random forest, but every tree may ask about either direction at every step.', study: '#3 of 9 in the study (90.0%).',
+    params: [{ k: 'trees', l: 'Number of trees', min: 1, max: 100, step: 1, v: 50 }] },
+  SVM: { name: 'Support vector machine', how: 'Builds the widest possible road between the two teams. Only the dots at the edges of the road decide where it goes.', study: '#4 of 9 in the study (89.6%). The most sensitive to its settings, and the slowest to train on big data.',
+    params: [{ k: 'C', l: 'Strictness (C)', vals: [0.1, 0.3, 1, 3, 10, 30, 100, 300], v: 4, hint: 'High C bends the road to get every training dot right.' }, { k: 'gamma', l: 'Reach of each dot (γ)', vals: [1, 3, 10, 30, 100, 300, 1000], v: 3, hint: 'High γ means each dot only influences its close surroundings.' }] },
+  ANN: { name: 'Neural network', how: 'Layers of tiny decision-makers passing notes forward. Training nudges every connection until the final answers come out right.', study: '#5 of 9 in the study (88.7%). The worst with 100 examples, but 2nd on Connect-4 with 62,557.',
+    params: [{ k: 'layers', l: 'Hidden layers', min: 1, max: 3, step: 1, v: 2 }, { k: 'width', l: 'Neurons per layer', min: 2, max: 24, step: 1, v: 8 }], fixed: { epochs: 300 } },
+  KNN: { name: 'k-nearest neighbours', how: "You are who your neighbours are. For any spot, look at the k closest dots and go with the majority. There's no real training at all.", study: '#6 of 9 in the study (84.4%). 3rd on wine quality, last on DNA.',
+    params: [{ k: 'k', l: 'Neighbours to ask (k)', min: 1, max: 75, step: 1, v: 9, hint: 'k = 1 copies the single closest dot.' }] },
+  LR: { name: 'Logistic regression', how: 'Draws the single best straight line between the teams.', study: "#7 of 9 in the study (86.8%). It stops improving early: more data can't bend a straight line.",
+    params: [{ k: 'C', l: 'Flexibility (C)', vals: [0.01, 0.1, 1, 10, 100], v: 3 }] },
+  DT: { name: 'Decision tree', how: 'A game of 20 questions. Is the dot further right than 0.4? Is it higher than 0.7? Each answer narrows down the team.', study: '#8 of 9 in the study (86.3%). With no depth limit it memorized its training data perfectly.',
+    params: [{ k: 'depth', l: 'Depth (questions in a row)', min: 1, max: 13, step: 1, v: 4, inf: 13 }] },
+  NB: { name: 'Naive Bayes', how: 'Treats left-right and up-down as separate clues and multiplies the evidence, like a basic spam filter.', study: 'Last on 14 of 18 tests in the study (81.4%), but the fastest model and the least hurt by wrong labels.', params: [] },
+};
+const ORDER = ['RF', 'BAG-DT', 'BST-DT', 'SVM', 'ANN', 'KNN', 'DT', 'LR', 'NB'];
+const DEF = m => { const o = { ...(MODELS[m].fixed || {}) }; for (const p of MODELS[m].params) o[p.k] = p.vals ? p.vals[p.v] : (p.inf && p.v >= p.inf ? 40 : p.v); return o; };
+
+/* ================= colours + board renderer ================= */
+let COL = {};
+const rgb = el => getComputedStyle(el).color.match(/[\d.]+/g).slice(0, 3).map(Number);
+const readColours = () => { COL = { o: rgb($('cO')), t: rgb($('cT')), bg: rgb($('cBg')), bg2: rgb($('cBg2')) }; };
+function drawBoard(canvas, model, pts, test, showTest) {
+  const W = canvas.clientWidth, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (!W) return;
+  canvas.width = W * dpr; canvas.height = W * dpr;
+  const ctx = canvas.getContext('2d'), G = 64, off = document.createElement('canvas');
+  off.width = G; off.height = G;
+  const oc = off.getContext('2d'), img = oc.createImageData(G, G);
+  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+    const p = model ? model.prob((i + 0.5) / G, 1 - (j + 0.5) / G) : 0.5;
+    const team = p >= 0.5 ? COL.t : COL.o, a = model ? 0.12 + 0.3 * Math.min(1, Math.abs(2 * p - 1)) : 0, k = (j * G + i) * 4;
+    for (let c = 0; c < 3; c++) img.data[k + c] = COL.bg[c] * (1 - a) + team[c] * a;
+    img.data[k + 3] = 255;
+  }
+  oc.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, W * dpr, W * dpr); ctx.scale(dpr, dpr);
+  const r = Math.max(3.5, W / 95), col = c => `rgb(${(c ? COL.t : COL.o).join(',')})`;
+  if (showTest) { ctx.globalAlpha = 0.7; for (const q of test) { ctx.beginPath(); ctx.arc(q.x * W, (1 - q.y) * W, r * 0.45, 0, 7); ctx.fillStyle = col(q.c); ctx.fill(); } ctx.globalAlpha = 1; }
+  for (const q of pts) {
+    ctx.beginPath(); ctx.arc(q.x * W, (1 - q.y) * W, r, 0, 7); ctx.fillStyle = col(q.c); ctx.fill();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = `rgb(${COL.bg2.join(',')})`; ctx.stroke();
+    if (q.f) { ctx.beginPath(); ctx.arc(q.x * W, (1 - q.y) * W, r + 3, 0, 7); ctx.strokeStyle = col(q.c); ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+}
+const flipped = (pts, rate, seed) => { const r = Engine.rng(seed); return pts.map(q => r() < rate ? { ...q, c: 1 - q.c, f: 1 } : q); };
+
+/* ================= line chart (SVG at real pixel size) ================= */
+function chart(svg, o) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const narrow = W < 520, L = 44, R = o.endLabels && !narrow ? 150 : 30, T = 14, B = 34, n = o.x.length;
+  const X = i => L + i * (W - L - R) / (n - 1), Y = v => T + (o.hi - v) / (o.hi - o.lo) * (H - T - B);
+  let s = '';
+  for (let v = o.lo; v <= o.hi; v += o.step) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v}%</text>`;
+  o.x.forEach((lab, i) => { if (!narrow || i % 2 === 0 || i === n - 1) s += `<text x="${X(i)}" y="${H - 12}" text-anchor="middle">${lab}</text>`; });
+  if (o.cur != null) s += `<line x1="${X(o.cur)}" x2="${X(o.cur)}" y1="${T}" y2="${H - B}" stroke="var(--band)" stroke-width="2" stroke-dasharray="4 4"/>`;
+  for (const sr of o.series) {
+    s += `<polyline fill="none" stroke="${sr.col}" stroke-width="${sr.w || 3}" stroke-linejoin="round" points="${sr.v.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>`;
+    if (sr.dots !== false) s += sr.v.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="${o.cur === i ? 6 : 3.5}" fill="${sr.col}"/>`).join('');
+  }
+  if (o.endLabels && !narrow) {
+    let last = -1e9;
+    for (const sr of o.series.filter(x => x.label).sort((a, b) => b.v[n - 1] - a.v[n - 1])) {
+      const y = Math.max(Y(sr.v[n - 1]) + 4, last + 16); last = y;
+      s += `<text class="lbl" x="${X(n - 1) + 10}" y="${y}" style="fill:${sr.col}">${sr.label}</text>`;
+    }
+  }
+  if (o.note) s += `<text class="lbl" x="${X(o.note.i)}" y="${Y(o.note.v) + 22}" text-anchor="middle" style="fill:var(--o)">${o.note.t}</text>`;
+  svg.innerHTML = s;
+}
+
+/* ================= guesses and quizzes ================= */
+function wireChoice(box, onDone) {
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || box.dataset.done) return;
+    box.dataset.done = 1;
+    for (const x of box.children) { if (x.dataset.a === '1') x.classList.add('right'); else if (x === b) x.classList.add('wrong'); x.disabled = true; }
+    onDone(b.dataset.a === '1');
+  });
+}
+document.querySelectorAll('[data-guess]').forEach(box => wireChoice(box, () => { box.nextElementSibling.hidden = false; }));
+const QUIZ = {
+  l1: [
+    ['A model scores 99% on the data it trained on. What does that tell you about new data?', ['It will score about 99% on new data too.', 'Not much: you have to test it on data it has never seen.', 'It will definitely score below 90%.'], 1, 'A practice score only shows how well it fits data it has already seen. Random forests score 100% in practice and about 91% on new data.'],
+    ['In the Four squares demo, what happened as the tree got much deeper?', ['Practice and test scores both kept rising.', 'Practice kept rising while the test score fell.', 'Both scores fell.'], 1, 'Deeper trees carve out tiny regions around single noisy dots: the practice score keeps climbing while the test score falls.'],
+    ['Why does cross-validation rotate which fifth of the data is held out?', ['So every example gets used for both training and checking.', 'So the model trains faster.', 'So the score comes out higher.'], 0, 'Each round checks on a different fifth, so the average uses every example once as a check. That is why it landed within 0.83 points of the true test score.'],
+  ],
+  l2: [
+    ['A model ranked #1 overall. On your new problem, it will…', ['…definitely be the best.', '…be a good first try, but you should compare it with others.', '…be useless, since rankings never carry over.'], 1, 'Boosted trees ranked #1 on average but won only 2 of 6 challenges. Strong defaults are a starting point, not a guarantee.'],
+    ['On the Target pattern, why does logistic regression do so badly?', ['It needs more training dots.', 'It can only draw a straight line, and a circle can\'t be split by one.', 'Its settings are wrong.'], 1, 'No amount of tuning or data lets a single straight line separate a ring from its centre. Its built-in assumption doesn\'t fit.'],
+  ],
+  l3: [
+    ['You only have 150 examples. Which model is the safest first try?', ['A big neural network', 'A random forest', 'It doesn\'t matter'], 1, 'With 20% of the data, the random forest won 5 of 6 challenges in the study. Neural networks were worst with 100 examples.'],
+    ['Logistic regression\'s accuracy stopped improving after 2,500 examples. What will most likely help?', ['Collect 10 times more data.', 'Try a more flexible model.', 'Train it for longer.'], 1, 'A straight line has a fixed ceiling. A flexible model like boosted trees kept improving up to 91.4% on the same data.'],
+  ],
+  l4: [
+    ['Why do flipped labels hurt boosted trees so much?', ['Boosting focuses on fixing mistakes, and a flipped label looks like a mistake to fix.', 'Boosted trees are too simple.', 'Boosting ignores the training labels.'], 0, 'Each new boosting tree targets the examples the earlier trees got wrong, so the mislabelled ones get more and more attention.'],
+    ['Your labels come from volunteers, and about 15% are wrong. Which model is the safest bet?', ['Boosted trees', 'k-nearest neighbours with k = 1', 'Random forest'], 2, 'With 10–20% of labels flipped, the random forest was the most accurate model in the study. Averaging many trees cancels out much of the noise.'],
+  ],
+  l5: [
+    ['Which model trains almost instantly but is slow to make predictions?', ['k-nearest neighbours', 'Logistic regression', 'Boosted trees'], 0, 'k-NN just stores the training data. Every prediction has to measure the distance to every stored example.'],
+    ['Your data will grow from 20,000 to 200,000 examples. Which model\'s training time is most likely to explode?', ['Boosted trees', 'Support vector machine', 'Naive Bayes'], 1, 'An SVM compares examples in pairs. In the study, tripling the data made it about 15 times slower.'],
+  ],
+};
+document.querySelectorAll('[data-quiz]').forEach(box => {
+  const key = box.dataset.quiz, Q = QUIZ[key];
+  box.innerHTML = Q.map(([q, opts, a], i) => `<p style="font-weight:600;margin-top:${i ? 18 : 0}px">${i + 1}. ${q}</p><div class="choices">${opts.map((o, j) => `<button data-a="${j === a ? 1 : 0}">${o}</button>`).join('')}</div><div class="reveal" hidden><p style="margin:0">${Q[i][3]}</p></div>`).join('') + '<p class="verdict"></p>';
+  let right = 0, answered = 0;
+  box.querySelectorAll('.choices').forEach(c => wireChoice(c, ok => {
+    c.nextElementSibling.hidden = false; answered++; right += ok;
+    if (answered === Q.length) {
+      box.lastElementChild.textContent = `${right} of ${Q.length} right.` + (right === Q.length ? ' Nicely done.' : ' Read the explanations, then try it in the playground.');
+      const done = store.get('arena-done') || {}; done[key] = 1; store.set('arena-done', done); renderLessonLists();
+    }
+  }));
+});
+
+/* ================= lessons list ================= */
+const LESSONS = [['overfitting', 'Practice scores lie', 'Why acing the practice data proves nothing, and how to test fairly.', 'l1'], ['no-winner', 'No model wins everywhere', 'Every model has a built-in assumption. Run your own tournament.', 'l2'], ['more-data', 'More data helps, until it doesn\'t', 'Stiff models hit a ceiling; flexible ones keep learning.', 'l3'], ['noisy-labels', 'Garbage in, garbage out', 'What wrong labels do to each model, and who survives.', 'l4'], ['speed', 'Fast vs. accurate', 'Race the models and see who scales.', 'l5']];
+function renderLessonLists() {
+  const done = store.get('arena-done') || {};
+  document.querySelectorAll('[data-list]').forEach(el => {
+    el.innerHTML = LESSONS.map(([h, t, d, k], i) => `<a href="#${h}"><span class="n">${i + 1}</span><span><b>${t}</b><span class="d">${d}</span></span><span class="st ${done[k] ? 'done' : ''}">${done[k] ? 'Quiz done ✓' : 'About 10 min'}</span></a>`).join('');
+  });
+}
+
+/* ================= HOME ================= */
+$('contestants').innerHTML = ORDER.map(m => `<div class="tile"><h3>${MODELS[m].name}</h3><p>${MODELS[m].how}</p><button class="btn" data-try-model="${m}">Try it</button></div>`).join('');
+const LEADER = [['BST-DT', 2.00, 91.0], ['RF', 2.06, 90.6], ['BAG-DT', 3.36, 90.0], ['SVM', 3.72, 89.6], ['ANN', 5.17, 88.7], ['KNN', 6.31, 84.4], ['LR', 6.67, 86.8], ['DT', 7.00, 86.3], ['NB', 8.72, 81.4]];
+$('champGuess').innerHTML = ORDER.map(m => `<button data-m="${m}">${MODELS[m].name}</button>`).join('');
+$('champGuess').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  for (const x of $('champGuess').children) x.classList.toggle('picked', x === b);
+  const m = b.dataset.m, rank = LEADER.findIndex(r => r[0] === m) + 1;
+  $('champMsg').textContent = m === 'BST-DT' ? 'You got it! Boosted trees ranked #1, but only just: random forests were a statistical tie.' : m === 'RF' ? 'So close. Random forests ranked #2, a statistical tie with boosted trees.' : `${MODELS[m].name} ranked #${rank}. The champion was boosted trees, in a statistical tie with random forests.`;
+  $('leader').innerHTML = LEADER.map(([k, r, a], i) => `<div class="lbr ${i < 2 ? 'top' : ''}"><span class="rk">${i + 1}</span><span class="nm">${MODELS[k].name}${k === m ? ' ← you' : ''}</span><span class="bar" style="width:${((a - 75) / 20 * 100).toFixed(1)}%"></span><span class="val">${a.toFixed(1)}%</span></div>`).join('');
+  $('champReveal').hidden = false;
+});
+let heroModel = null;
+const heroPts = Engine.makeData('spiral', 160, 0.3, 3);
+function drawHero() { if (!heroModel) heroModel = Engine.train('RF', { trees: 50, depth: 40 }, heroPts); drawBoard($('heroCv'), heroModel, heroPts, [], false); }
+
+/* ================= PLAYGROUND ================= */
+const S = { model: 'DT', vals: {}, preset: 'moons', noise: 0.4, n: 150, seed: 1, pts: [], test: [], paint: 0, showTest: false, flips: 0 };
+for (const m of ORDER) { S.vals[m] = {}; for (const p of MODELS[m].params) S.vals[m][p.k] = p.v; }
+function paramsFor(m) { const out = { ...(MODELS[m].fixed || {}) }; for (const p of MODELS[m].params) { const v = S.vals[m][p.k]; out[p.k] = p.vals ? p.vals[v] : (p.inf && v >= p.inf ? 40 : v); } return out; }
+function regen() { if (S.preset === 'custom') { S.test = []; return; } S.pts = Engine.makeData(S.preset, S.n, S.noise, S.seed); S.test = Engine.makeData(S.preset, 1000, S.noise, S.seed + 999); S.flips = 0; }
+let model = null, timer = 0;
+function refit() {
+  $('busy').classList.add('on'); clearTimeout(timer);
+  timer = setTimeout(() => { model = new Set(S.pts.map(q => q.c)).size === 2 ? Engine.train(S.model, paramsFor(S.model), S.pts) : null; render(); $('busy').classList.remove('on'); }, 30);
+}
+function render() {
+  drawBoard($('cv'), model, S.pts, S.test, S.showTest);
+  const tr = model ? Engine.accuracy(model, S.pts) : NaN, te = model && S.test.length ? Engine.accuracy(model, S.test) : NaN;
+  $('sTrain').textContent = pct(tr); $('sTest').textContent = pct(te);
+  $('mTrain').style.width = (isNaN(tr) ? 0 : tr * 100) + '%'; $('mTest').style.width = (isNaN(te) ? 0 : te * 100) + '%';
+  const v = $('verdict'); v.className = 'verdict';
+  if (!model) v.textContent = 'Add dots of both colours to train a model.';
+  else if (isNaN(te)) v.textContent = 'The test score needs a pattern to draw new dots from. Pick one under "Choose the dots".';
+  else if (tr - te > 0.08) { v.textContent = `Gap of ${((tr - te) * 100).toFixed(1)} points: it memorized the practice dots instead of the pattern.`; v.classList.add('warn'); }
+  else if (te < 0.65) { v.textContent = "Barely better than guessing. This model can't capture this pattern."; v.classList.add('warn'); }
+  else { v.textContent = 'Holds up on new dots: practice and test scores agree.'; v.classList.add('good'); }
+  $('flipNote').textContent = S.flips ? `${S.flips} training labels flipped (circled). Test dots keep their true labels.` : '';
+}
+function buildModelUI() {
+  $('models').innerHTML = ORDER.map(m => `<button class="chip" data-m="${m}" aria-pressed="${m === S.model}">${MODELS[m].name}</button>`).join('');
+  const M = MODELS[S.model];
+  $('card').innerHTML = `<b>${M.name}</b><p style="margin:4px 0 0">${M.how}</p><p class="study">${M.study}</p>`;
+  $('params').innerHTML = M.params.length ? M.params.map(p => `<div class="row"><label for="p-${p.k}">${p.l}</label><output id="o-${p.k}"></output><input type="range" id="p-${p.k}" data-k="${p.k}" min="${p.vals ? 0 : p.min}" max="${p.vals ? p.vals.length - 1 : p.max}" step="${p.vals ? 1 : p.step}" value="${S.vals[S.model][p.k]}">${p.hint ? `<span class="hint">${p.hint}</span>` : ''}</div>`).join('') : '<p class="note" style="margin:0">No settings to tune. That is part of why it is so fast.</p>';
+  showParamValues();
+}
+function showParamValues() { for (const p of MODELS[S.model].params) { const v = S.vals[S.model][p.k]; $('o-' + p.k).textContent = p.vals ? p.vals[v] : (p.inf && v >= p.inf ? 'no limit' : v); } }
+function syncDataControls() { $('preset').value = S.preset; $('noise').value = S.noise; $('noiseOut').textContent = Math.round(S.noise * 100) + '%'; $('ntrain').value = S.n; $('ntrainOut').textContent = S.n; $('showTest').checked = S.showTest; }
+$('models').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; S.model = b.dataset.m; buildModelUI(); refit(); });
+$('params').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; S.vals[S.model][k] = +e.target.value; showParamValues(); refit(); });
+$('preset').addEventListener('change', e => { S.preset = e.target.value; if (S.preset === 'custom') { S.pts = []; S.test = []; S.flips = 0; } else regen(); refit(); });
+$('noise').addEventListener('input', e => { S.noise = +e.target.value; syncDataControls(); regen(); refit(); });
+$('ntrain').addEventListener('input', e => { S.n = +e.target.value; syncDataControls(); regen(); refit(); });
+$('resample').addEventListener('click', () => { S.seed++; regen(); refit(); });
+$('flip').addEventListener('click', () => {
+  const r = Engine.rng(S.seed * 31 + S.flips + 7), free = S.pts.filter(q => !q.f), k = Math.round(S.pts.length * 0.1);
+  for (let i = 0; i < k && free.length; i++) { const q = free.splice(Math.floor(r() * free.length), 1)[0]; q.c = 1 - q.c; q.f = 1; S.flips++; }
+  refit();
+});
+$('clear').addEventListener('click', () => { S.preset = 'custom'; S.pts = []; S.test = []; S.flips = 0; syncDataControls(); refit(); });
+$('paint').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.paint = +b.dataset.c; for (const x of $('paint').children) x.setAttribute('aria-pressed', x === b); });
+$('showTest').addEventListener('change', e => { S.showTest = e.target.checked; render(); });
+$('board').addEventListener('click', e => {
+  const r = $('board').getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = 1 - (e.clientY - r.top) / r.height;
+  if (S.paint < 0) { let bi = -1, bd = 0.0025; S.pts.forEach((q, i) => { const d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d < bd) { bd = d; bi = i; } }); if (bi >= 0) S.pts.splice(bi, 1); }
+  else S.pts.push({ x, y, c: S.paint });
+  refit();
+});
+const PRESETS = {
+  overfit: { model: 'DT', set: { depth: 13 }, preset: 'xor', noise: 0.6, n: 120, seed: 4, showTest: true },
+  target: { model: 'LR', set: {}, preset: 'circles', noise: 0.4, n: 150, seed: 1, showTest: false },
+  spiral: { model: 'ANN', set: { layers: 2, width: 12 }, preset: 'spiral', noise: 0.4, n: 200, seed: 2, showTest: false },
+  noise: { model: 'BST-DT', set: { rounds: 200, depth: 4 }, preset: 'moons', noise: 0.3, n: 200, seed: 1, showTest: false, flips: 2 },
+};
+function openPlayground(p) {
+  S.model = p.model; Object.assign(S.vals[p.model], p.set || {}); S.preset = p.preset; S.noise = p.noise; S.n = p.n; S.seed = p.seed; S.showTest = p.showTest;
+  regen(); for (let i = 0; i < (p.flips || 0); i++) $('flip').click();
+  syncDataControls(); buildModelUI(); location.hash = 'playground'; refit();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-try]'); if (t) openPlayground(PRESETS[t.dataset.try]);
+  const m = e.target.closest('[data-try-model]'); if (m) openPlayground({ model: m.dataset.tryModel, preset: 'moons', noise: 0.4, n: 150, seed: 1, showTest: false });
+});
+
+/* ================= TOUR ================= */
+const TOUR = [
+  ['board', 'The arena', 'Each dot is one example, and its colour is its team. The shaded areas show the territory the model claims: if a new dot landed there, that is the team the model would guess.'],
+  ['modelPanel', 'Pick a contestant', 'Choose one of nine models. The card explains how it thinks in plain words, and how it did in the real study.'],
+  ['paramPanel', 'Tune it', 'Every model has settings. Drag a slider and watch the territory change shape right away.'],
+  ['scoreBox', 'Practice vs. test', 'The practice score is measured on the dots the model learned from. The test score uses 1,000 hidden dots it has never seen. The test score is the one that counts.'],
+  ['dataPanel', 'Change the challenge', 'Pick a new pattern, make the teams messier, or use more training dots. You can also click the board to add your own dots.'],
+  ['testRow', 'Try to break it', 'Show the hidden test dots, or flip some labels to see which models get fooled. That\'s the whole tour. Have fun!'],
+];
+let tourStep = -1;
+function placeTour() {
+  if (tourStep < 0) return;
+  const [id, title, body] = TOUR[tourStep], el = $(id), r = el.getBoundingClientRect(), pad = 6, hl = $('tourHl'), tip = $('tourTip');
+  Object.assign(hl.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + 2 * pad + 'px', height: r.height + 2 * pad + 'px' });
+  $('tourCnt').textContent = `Step ${tourStep + 1} of ${TOUR.length}`; $('tourTitle').textContent = title; $('tourBody').textContent = body;
+  $('tourBack').hidden = tourStep === 0; $('tourNext').textContent = tourStep === TOUR.length - 1 ? 'Done' : 'Next';
+  const tw = tip.offsetWidth, th = tip.offsetHeight, vw = innerWidth, vh = innerHeight;
+  let left, top;
+  if (vw < 700) { left = 16; top = r.top > vh / 2 ? 16 : vh - th - 16; }
+  else if (r.right + 16 + tw < vw) { left = r.right + 16; top = Math.min(Math.max(16, r.top), vh - th - 16); }
+  else if (r.left - 16 - tw > 0) { left = r.left - 16 - tw; top = Math.min(Math.max(16, r.top), vh - th - 16); }
+  else { left = Math.min(Math.max(16, r.left), vw - tw - 16); top = r.bottom + 16 + th < vh ? r.bottom + 16 : Math.max(16, r.top - th - 16); }
+  Object.assign(tip.style, { left: left + 'px', top: top + 'px' });
+}
+function showTour(i) {
+  tourStep = i; $('tourHl').hidden = false; $('tourTip').hidden = false;
+  const el = $(TOUR[i][0]), r = el.getBoundingClientRect();
+  if (r.top < 70 || r.bottom > innerHeight - 20) el.scrollIntoView({ block: r.height > innerHeight * 0.6 ? 'start' : 'center' });
+  requestAnimationFrame(placeTour); $('tourNext').focus();
+}
+function endTour() { tourStep = -1; $('tourHl').hidden = true; $('tourTip').hidden = true; store.set('arena-toured', 1); }
+$('tourBtn').addEventListener('click', () => showTour(0));
+$('tourNext').addEventListener('click', () => tourStep < TOUR.length - 1 ? showTour(tourStep + 1) : endTour());
+$('tourBack').addEventListener('click', () => showTour(Math.max(0, tourStep - 1)));
+$('tourSkip').addEventListener('click', endTour);
+document.addEventListener('keydown', e => { if (tourStep >= 0 && e.key === 'Escape') endTour(); });
+addEventListener('scroll', placeTour, { passive: true });
+
+/* ================= LESSON 1 ================= */
+const LD = { tr: Engine.makeData('xor', 120, 0.6, 4), te: Engine.makeData('xor', 2000, 0.6, 77) };
+LD.curve = Array.from({ length: 14 }, (_, i) => { const m = Engine.train('DT', { depth: i + 1 }, LD.tr); return { d: i + 1, tr: Engine.accuracy(m, LD.tr), te: Engine.accuracy(m, LD.te), m }; });
+const bestTest = LD.curve.reduce((a, b) => b.te > a.te ? b : a);
+function drawL1() {
+  const d = +$('depth').value, c = LD.curve[d - 1];
+  $('depthOut').textContent = d;
+  drawBoard($('mcv'), c.m, LD.tr, [], false);
+  chart($('dsvg'), { x: LD.curve.map(r => r.d), series: [{ v: LD.curve.map(r => r.tr * 100), col: 'var(--muted)' }, { v: LD.curve.map(r => r.te * 100), col: 'var(--o)' }], lo: 50, hi: 100, step: 10, cur: d - 1 });
+  $('dtext').innerHTML = `At depth ${d}: practice <b>${pct(c.tr)}</b>, test <b>${pct(c.te)}</b>. ` + (d === bestTest.d ? 'This is the sweet spot: the best test score of any depth.' : d > bestTest.d ? `The test score peaked at depth ${bestTest.d} (${pct(bestTest.te)}). Deeper trees carve out tiny regions around single noisy dots, so practice keeps rising while test falls. The gap is now ${((c.tr - c.te) * 100).toFixed(1)} points.` : "Too simple: one question can't describe four squares yet.");
+  const MAGIC = [[2, 78.9, 78.5], [4, 82.8, 81.6], [6, 86.2, 83.2], [8, 89.5, 83.6], [12, 95.2, 82.8], [16, 98.0, 81.8], ['no limit', 100.0, 80.6]];
+  chart($('rsvg'), { x: MAGIC.map(r => r[0]), series: [{ v: MAGIC.map(r => r[1]), col: 'var(--muted)' }, { v: MAGIC.map(r => r[2]), col: 'var(--o)' }], lo: 75, hi: 100, step: 5, note: { i: 3, v: 83.6, t: 'best: 83.6%' } });
+}
+$('depth').addEventListener('input', drawL1);
+const GAP = [['k-NN', 99.16, 84.38, 84.42], ['Random forest', 99.99, 90.41, 90.57], ['Bagged trees', 99.25, 89.84, 89.97], ['Boosted trees', 98.75, 90.92, 90.97], ['Decision tree', 93.43, 86.75, 86.28], ['SVM', 94.64, 89.56, 89.62], ['Neural net', 92.74, 88.82, 88.74], ['Logistic reg.', 88.01, 86.86, 86.78], ['Naive Bayes', 82.16, 81.56, 81.37]];
+const xp = (v, lo, span) => ((v - lo) / span * 100).toFixed(2) + '%';
+$('dumb').innerHTML = GAP.map(([n, p, c, t]) => `<div class="drow"><span class="nm">${n}</span><div class="track"><span class="ln" style="left:${xp(t, 75, 25)};width:calc(${xp(p, 75, 25)} - ${xp(t, 75, 25)})"></span><b class="pr" style="left:${xp(p, 75, 25)}" title="Practice ${p.toFixed(1)}%"></b><b class="te" style="left:${xp(t, 75, 25)}" title="Test ${t.toFixed(1)}%"></b><b class="cv" style="left:${xp(c, 75, 25)}" title="Cross-validation ${c.toFixed(1)}%"></b></div><span class="gap">+${(p - t).toFixed(1)}</span></div>`).join('');
+$('folds').innerHTML = [0, 1, 2, 3, 4].map(r => `<div class="fold"><span class="nm">Round ${r + 1}</span>${[0, 1, 2, 3, 4].map(c => `<span class="${c === r ? 'hold' : ''}">${c === r ? 'check' : 'train'}</span>`).join('')}</div>`).join('');
+
+/* ================= LESSON 2 ================= */
+const REAL = [['MAGIC telescope', 'Boosted trees', 86.8, 'Random forest', 86.7, 'Naive Bayes', 73.3], ['Connect-4', 'Boosted trees', 84.3, 'Neural network', 82.1, 'Naive Bayes', 71.3], ['Satimage', 'SVM', 97.7, 'Boosted trees', 97.7, 'Naive Bayes', 91.4], ['Spambase', 'Random forest', 94.9, 'Boosted trees', 94.9, 'Naive Bayes', 81.6], ['Wine quality', 'Random forest', 86.2, 'Bagged trees', 85.7, 'Naive Bayes', 79.4], ['DNA splice sites', 'Random forest', 97.1, 'Boosted trees', 96.9, 'k-NN', 76.3]];
+$('realWin').innerHTML = REAL.map(r => `<tr><td>${r[0]}</td><td><b>${r[1]}</b> ${r[2]}%</td><td>${r[3]} ${r[4]}%</td><td>${r[5]} ${r[6]}%</td><td class="num">${(r[2] - r[6]).toFixed(1)} pts</td></tr>`).join('');
+let tJob = 0;
+function runTournament() {
+  const job = ++tJob, kind = $('tPreset').value, tr = Engine.makeData(kind, 150, 0.4, 11), te = Engine.makeData(kind, 1000, 0.4, 12), res = [];
+  $('tText').textContent = 'Training all nine models…';
+  const draw = () => {
+    const sorted = res.slice().sort((a, b) => b.acc - a.acc);
+    $('tBars').innerHTML = sorted.map((r, i) => `<div class="hb ${i === 0 ? 'win' : ''}"><span class="nm">${i + 1}. ${MODELS[r.m].name}</span><span class="tr"><i style="width:${Math.max(0, (r.acc - 0.4) / 0.6 * 100).toFixed(1)}%"></i></span><span class="v">${pct(r.acc)}</span></div>`).join('');
+  };
+  let i = 0;
+  const step = () => {
+    if (job !== tJob) return;
+    if (i >= ORDER.length) { const s = res.slice().sort((a, b) => b.acc - a.acc); $('tText').innerHTML = `<b>${MODELS[s[0].m].name}</b> wins this round with ${pct(s[0].acc)}; <b>${MODELS[s[8].m].name}</b> comes last with ${pct(s[8].acc)}. Try another pattern.`; return; }
+    const m = ORDER[i++]; res.push({ m, acc: Engine.accuracy(Engine.train(m, DEF(m), tr), te) }); draw(); setTimeout(step, 0);
+  };
+  step();
+}
+$('tPreset').addEventListener('change', runTournament);
+
+/* ================= LESSON 3 ================= */
+const SIZES = [20, 40, 80, 160, 320, 640];
+let growth = null;
+function computeGrowth() {
+  const M3 = [['LR', { C: 10 }], ['RF', { trees: 50, depth: 40 }], ['KNN', { k: 7 }]], te = Engine.makeData('moons', 1000, 0.5, 501);
+  growth = { acc: M3.map(() => SIZES.map(() => 0)), boards: [] };
+  SIZES.forEach((n, si) => {
+    for (let s = 0; s < 3; s++) {
+      const tr = Engine.makeData('moons', n, 0.5, 600 + s * 10 + si);
+      M3.forEach(([m, p], mi) => { const mod = Engine.train(m, p, tr); growth.acc[mi][si] += Engine.accuracy(mod, te) / 3; if (s === 0 && mi < 2) (growth.boards[si] = growth.boards[si] || { tr })[m] = mod; });
+    }
+  });
+}
+function drawL3() {
+  if (!growth) computeGrowth();
+  const i = +$('nIdx').value, b = growth.boards[i];
+  $('nOut').textContent = SIZES[i];
+  drawBoard($('lrCv'), b.LR, b.tr, [], false); drawBoard($('rfCv'), b.RF, b.tr, [], false);
+  $('lrAcc').textContent = pct(growth.acc[0][i]); $('rfAcc').textContent = pct(growth.acc[1][i]);
+  chart($('gsvg'), { x: SIZES, series: [{ v: growth.acc[0].map(v => v * 100), col: 'var(--muted)' }, { v: growth.acc[1].map(v => v * 100), col: 'var(--t)' }, { v: growth.acc[2].map(v => v * 100), col: 'var(--o)' }], lo: 70, hi: 100, step: 5, cur: i });
+  const C4 = { x: ['100', '250', '500', '1k', '2.5k', '5k', '10k', '20k', '62.5k'], rows: [
+    ['Bagged trees', [68.2, 71.6, 74.1, 76.4, 78.9, 81.0, 82.8, 84.8, 87.2]], ['SVM', [66.6, 72.2, 74.6, 78.1, 81.0, 82.6, 84.4, 85.8, 87.3]], ['k-NN', [65.4, 66.2, 67.4, 69.9, 73.3, 75.1, 77.4, 79.0, 82.8]],
+    ['Decision tree', [61.4, 63.5, 66.0, 68.7, 70.9, 73.2, 74.5, 77.3, 78.0]], ['Naive Bayes', [55.6, 63.0, 64.3, 68.1, 70.4, 71.4, 72.1, 72.2, 73.3]],
+    ['Log. reg.', [66.2, 71.5, 74.7, 76.7, 78.4, 78.8, 79.0, 79.2, 79.3], 'var(--muted)'], ['Forest', [68.1, 71.2, 73.2, 75.4, 78.9, 81.0, 83.0, 85.1, 88.1], 'var(--t)'],
+    ['Neural net', [52.2, 67.4, 68.8, 73.6, 79.6, 82.0, 83.8, 86.3, 88.9], 'var(--o)'], ['Boosted', [66.7, 72.4, 75.0, 78.2, 82.3, 84.9, 87.0, 89.1, 91.4], 'var(--band)']] };
+  chart($('csvg'), { x: C4.x, endLabels: true, series: C4.rows.map(([nm, v, col]) => ({ v, col: col || 'var(--line)', w: col ? 3 : 2, dots: !!col, label: col ? `${nm} ${v[8]}%` : null, short: true })), lo: 50, hi: 95, step: 5 });
+}
+$('nIdx').addEventListener('input', drawL3);
+
+/* ================= LESSON 4 ================= */
+const L4 = { tr: Engine.makeData('moons', 200, 0.3, 21), te: Engine.makeData('moons', 1000, 0.3, 22) };
+function drawL4() {
+  const rate = +$('flipR').value / 100, pts = flipped(L4.tr, rate, 31);
+  $('flipOut').textContent = Math.round(rate * 100) + '%';
+  const b = Engine.train('BST-DT', { rounds: 150, depth: 4, lr: 0.3 }, pts), f = Engine.train('RF', { trees: 50, depth: 40 }, pts);
+  drawBoard($('bCv'), b, pts, [], false); drawBoard($('fCv'), f, pts, [], false);
+  $('bAcc').textContent = pct(Engine.accuracy(b, L4.te)); $('fAcc').textContent = pct(Engine.accuracy(f, L4.te));
+}
+$('flipR').addEventListener('input', drawL4);
+const NOISE = [['Boosted trees', 91.17, 77.99], ['k-NN', 84.67, 72.43], ['Decision tree', 86.66, 75.84], ['Bagged trees', 90.10, 80.95], ['Random forest', 90.69, 82.48], ['Neural net', 88.86, 81.43], ['SVM', 89.75, 82.94], ['Logistic reg.', 86.90, 82.33], ['Naive Bayes', 81.55, 77.72]];
+$('noiseDumb').innerHTML = NOISE.map(([n, c, z]) => `<div class="drow"><span class="nm">${n}</span><div class="track"><span class="ln" style="left:${xp(z, 70, 25)};width:calc(${xp(c, 70, 25)} - ${xp(z, 70, 25)})"></span><b class="pr" style="left:${xp(c, 70, 25)}" title="Clean ${c.toFixed(1)}%"></b><b class="te" style="left:${xp(z, 70, 25)}" title="30% flipped ${z.toFixed(1)}%"></b></div><span class="gap">−${(c - z).toFixed(1)}</span></div>`).join('');
+
+/* ================= LESSON 5 ================= */
+const FIT = [['SVM', 333], ['Bagged trees', 44], ['Random forest', 27], ['Neural network', 13], ['Boosted trees', 6], ['Decision tree', 0.2], ['Logistic regression', 0.2], ['Naive Bayes', 0.1], ['k-NN', 0.01]];
+$('fitBars').innerHTML = FIT.map(([n, s]) => `<div class="hb ${n === 'Boosted trees' ? 'win' : ''}"><span class="nm">${n}</span><span class="tr"><i style="width:${Math.max(0.6, s / 333 * 100).toFixed(1)}%"></i></span><span class="v">${s >= 1 ? s + ' s' : 'under 1 s'}</span></div>`).join('');
+let raceN = 200, raceJob = 0;
+$('raceN').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; raceN = +b.dataset.n; for (const x of $('raceN').children) x.setAttribute('aria-pressed', x === b); });
+$('raceGo').addEventListener('click', () => {
+  const job = ++raceJob, tr = Engine.makeData('moons', raceN, 0.4, 41), te = Engine.makeData('moons', 1000, 0.4, 42), res = [];
+  $('raceGo').disabled = true; $('raceText').textContent = 'Racing…';
+  let i = 0;
+  const step = () => {
+    if (job !== raceJob) return;
+    if (i < ORDER.length) {
+      const m = ORDER[i++], t0 = performance.now(), mod = Engine.train(m, DEF(m), tr), t1 = performance.now(); Engine.accuracy(mod, te); const t2 = performance.now();
+      res.push({ m, fit: t1 - t0, pred: t2 - t1 });
+      const mx = Math.max(...res.map(r => r.fit + r.pred));
+      $('raceBars').innerHTML = res.slice().sort((a, b) => (a.fit + a.pred) - (b.fit + b.pred)).map(r => `<div class="hb"><span class="nm">${MODELS[r.m].name}</span><span class="tr"><i style="width:${Math.max(1, (r.fit + r.pred) / mx * 100).toFixed(1)}%"></i></span><span class="v">${(r.fit + r.pred).toFixed(0)} ms</span></div>`).join('');
+      setTimeout(step, 0); return;
+    }
+    const knn = res.find(r => r.m === 'KNN'), slow = res.slice().sort((a, b) => (b.fit + b.pred) - (a.fit + a.pred))[0];
+    $('raceText').innerHTML = `Slowest: <b>${MODELS[slow.m].name}</b>. k-NN spent ${knn.fit.toFixed(1)} ms training and ${knn.pred.toFixed(0)} ms predicting: almost all its time goes into answering, not learning. With only a few hundred dots the SVM is still quick: its cost grows roughly with the square of the data, which is why it was slowest of all at 62,557 examples. Try 400 dots and see who slows down most.`;
+    $('raceGo').disabled = false;
+  };
+  step();
+});
+const COST = [['NB', 0.15, 8.72], ['LR', 0.38, 6.67], ['DT', 2.3, 7.00], ['KNN', 5.7, 6.31], ['ANN', 8.8, 5.17], ['BST-DT', 10.1, 2.00], ['BAG-DT', 26.8, 3.36], ['SVM', 31.9, 3.72], ['RF', 34.9, 2.06]];
+function drawScatter() {
+  const svg = $('ssvg'), W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const L = 50, R = 24, T = 16, B = 44, lx = v => Math.log10(v), x0 = lx(0.1), x1 = lx(60);
+  const X = v => L + (lx(v) - x0) / (x1 - x0) * (W - L - R), Y = r => T + (r - 1) / 8 * (H - T - B);
+  let s = '';
+  for (const v of [0.1, 1, 10, 60]) s += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}" stroke="var(--line)"/><text x="${X(v)}" y="${H - 24}" text-anchor="middle">${v} s</text>`;
+  for (let r = 1; r <= 9; r += 2) s += `<text x="${L - 10}" y="${Y(r) + 4}" text-anchor="end">#${r}</text>`;
+  s += `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">average tuning time (log scale)</text>`;
+  const POS = { 'BST-DT': [-14, 5, 'end'], RF: [6, 26, 'end'], 'BAG-DT': [-14, 0, 'end'], SVM: [6, 26, 'end'] };
+  for (const [m, t, r] of COST) {
+    const [dx, dy, anc] = POS[m] || [12, 5, 'start'];
+    s += `<circle cx="${X(t)}" cy="${Y(r)}" r="8" fill="${m === 'BST-DT' ? 'var(--o)' : 'var(--band)'}"/><text class="lbl" x="${X(t) + dx}" y="${Y(r) + dy}" text-anchor="${anc}" style="fill:var(--ink)">${MODELS[m].name}</text>`;
+  }
+  svg.innerHTML = s;
+}
+
+/* ================= CHALLENGE ================= */
+const SCEN = [
+  ['You have only 300 patient records for a rare disease. The diagnoses are reliable. Which model do you try first?', ['Neural network', 'Random forest', 'Boosted trees'], 1, 'With little data, the random forest won 5 of 6 challenges in the study. Neural networks were the worst with 100 examples.'],
+  ['You have millions of clean, labelled game positions and want the highest accuracy you can get.', ['Logistic regression', 'Boosted trees', 'k-nearest neighbours'], 1, 'With all 62,557 Connect-4 positions, boosted trees reached 91.4%. Logistic regression stalled at 79%, and k-NN would be slow to answer with that much data.'],
+  ['Volunteers labelled your photos, and about 1 in 6 labels is wrong.', ['Boosted trees', 'Random forest', 'k-NN with k = 1'], 1, 'With 10–20% of labels flipped, the random forest was the most accurate model in the study. Boosted trees and k-NN were hit hardest.'],
+  ['A doctor needs to understand the model as a short list of yes/no rules.', ['A neural network', 'A shallow decision tree', 'A random forest of 300 trees'], 1, 'Only a single tree can be read as rules. On the telescope data the best tree scored about 84%, against about 88% for the top models: roughly a 4-point price for being readable.'],
+  ['Your data is DNA: 60 letters per example, most of them irrelevant. A friend suggests k-nearest neighbours.', ['Go with k-NN', 'Use a random forest instead', 'Use naive Bayes instead'], 1, 'On the DNA challenge k-NN scored 76% on average, while the random forest reached 97%. Trees can ignore the irrelevant letters; distances cannot.'],
+  ['Your app has to retrain on 60,000 examples every time a user uploads new data, and nobody wants to wait minutes.', ['Support vector machine', 'Boosted trees', 'Bagged trees'], 1, 'On 62,557 examples, the SVM took 333 seconds and bagged trees 44; boosted trees took 6 seconds and were also the most accurate.'],
+];
+let cRight = 0, cDone = 0;
+function buildChallenge() {
+  cRight = 0; cDone = 0; $('final').hidden = true;
+  $('scenarios').innerHTML = SCEN.map(([q, opts, a, why], i) => `<div class="scen"><div class="num">Situation ${i + 1} of ${SCEN.length}</div><p class="q">${q}</p><div class="choices">${opts.map((o, j) => `<button data-a="${j === a ? 1 : 0}">${o}</button>`).join('')}</div><div class="reveal" hidden><p style="margin:0">${why}</p></div></div>`).join('');
+  $('scenarios').querySelectorAll('.choices').forEach(c => wireChoice(c, ok => {
+    c.nextElementSibling.hidden = false; cDone++; cRight += ok;
+    if (cDone === SCEN.length) {
+      $('finalScore').textContent = `${cRight} / ${SCEN.length}`;
+      $('finalMsg').textContent = cRight === SCEN.length ? 'Perfect. You think like a data scientist: no single best model, just the right one for the situation.' : cRight >= 4 ? 'Strong work. Read the feedback on the ones you missed, and revisit that lesson.' : 'A good start. The lessons cover each of these situations. Try one, then come back.';
+      $('final').hidden = false; $('final').scrollIntoView({ block: 'center' });
+    }
+  }));
+}
+$('retry').addEventListener('click', () => { buildChallenge(); scrollTo(0, 0); });
+
+/* ================= routing, sizing, theme ================= */
+const VIEWS = ['home', 'playground', 'lessons', 'overfitting', 'no-winner', 'more-data', 'noisy-labels', 'speed', 'challenge'];
+const TAB = { overfitting: 'lessons', 'no-winner': 'lessons', 'more-data': 'lessons', 'noisy-labels': 'lessons', speed: 'lessons' };
+let view = 'home', tStarted = false;
+function route() {
+  const h = location.hash.slice(1); view = VIEWS.includes(h) ? h : 'home';
+  for (const v of VIEWS) $('view-' + v).hidden = v !== view;
+  for (const a of document.querySelectorAll('.tab')) { if (a.dataset.v === (TAB[view] || view)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+  endTourSilently(); scrollTo(0, 0); redraw();
+  if (view === 'no-winner' && !tStarted) { tStarted = true; runTournament(); }
+  if (view === 'playground' && !store.get('arena-toured')) setTimeout(() => { if (view === 'playground') showTour(0); }, 600);
+}
+function endTourSilently() { if (tourStep >= 0) { tourStep = -1; $('tourHl').hidden = true; $('tourTip').hidden = true; } }
+function redraw() {
+  readColours();
+  if (view === 'home') drawHero();
+  else if (view === 'playground') { render(); placeTour(); }
+  else if (view === 'overfitting') drawL1();
+  else if (view === 'more-data') drawL3();
+  else if (view === 'noisy-labels') drawL4();
+  else if (view === 'speed') drawScatter();
+}
+addEventListener('hashchange', route);
+let rz = 0;
+const ro = new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(redraw); });
+ro.observe(document.body);
+new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+
+renderLessonLists(); buildChallenge(); regen(); syncDataControls(); buildModelUI(); readColours(); route(); refit();
+}
+</script>
+</body>
+</html>
